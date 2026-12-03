@@ -1,0 +1,2608 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="slate" data-fontsize="md">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Solo Chronicle" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0f141e" id="metaThemeColor" />
+  <title>Solo Chronicle — AI TTRPG</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23161d2d'/%3E%3Cpolygon points='32,8 54,20 54,44 32,56 10,44 10,20' fill='none' stroke='%23d4a359' stroke-width='3.5'/%3E%3Ctext x='32' y='39' text-anchor='middle' fill='%23f3d39c' font-family='Georgia,serif' font-size='22' font-weight='bold'%3E20%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%23161d2d'/%3E%3Cpolygon points='90,22 152,56 152,124 90,158 28,124 28,56' fill='none' stroke='%23d4a359' stroke-width='9'/%3E%3Ctext x='90' y='108' text-anchor='middle' fill='%23f3d39c' font-family='Georgia,serif' font-size='56' font-weight='bold'%3E20%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0f141e; --bg-elev: #171f2e; --bg-card: #1d2739; --bg-input: #121825;
+      --border: #2a364d; --border-strong: #3b4b6b;
+      --text: #e8edf5; --text-muted: #95a3ba;
+      --accent: #d4a359; --accent-soft: rgba(212,163,89,0.16); --accent-text: #11151f;
+      --primary: #5b8def; --success: #4cc38a; --success-soft: rgba(76,195,138,0.16);
+      --warn: #f0a44b; --warn-soft: rgba(240,164,75,0.16);
+      --danger: #e55d5d; --danger-soft: rgba(229,93,93,0.16);
+      --ooc: #a77bf3; --ooc-soft: rgba(167,123,243,0.16);
+      --gm-bg: #171f2e; --user-bg: #1e2d47;
+      --shadow: 0 10px 30px rgba(0,0,0,0.35);
+      --radius: 12px; --radius-sm: 8px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      --font-serif: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --base-size: 15px; --narrative-size: 16px;
+    }
+    html[data-theme="oled"] {
+      --bg: #000000; --bg-elev: #0a0c10; --bg-card: #12151c; --bg-input: #080a0e;
+      --border: #1e2430; --border-strong: #30394b;
+      --text: #eef2f7; --text-muted: #8b96a8;
+      --gm-bg: #0b0e14; --user-bg: #141d2e;
+      --shadow: 0 10px 30px rgba(0,0,0,0.7);
+    }
+    html[data-theme="parchment"] {
+      --bg: #f3ecdc; --bg-elev: #fbf7ee; --bg-card: #efe6d3; --bg-input: #ffffff;
+      --border: #d7c9ae; --border-strong: #bba886;
+      --text: #2a2118; --text-muted: #6c5b48;
+      --accent: #9c621d; --accent-soft: rgba(156,98,29,0.14); --accent-text: #ffffff;
+      --primary: #2f5fa8; --success: #257a52; --success-soft: rgba(37,122,82,0.13);
+      --warn: #b36615; --warn-soft: rgba(179,102,21,0.15);
+      --danger: #b83333; --danger-soft: rgba(184,51,51,0.13);
+      --ooc: #6d3fb5; --ooc-soft: rgba(109,63,181,0.13);
+      --gm-bg: #fbf7ee; --user-bg: #e7dcc4;
+      --shadow: 0 8px 24px rgba(60,42,20,0.14);
+    }
+    html[data-fontsize="sm"] { --base-size: 13.5px; --narrative-size: 14.5px; }
+    html[data-fontsize="md"] { --base-size: 15px; --narrative-size: 16px; }
+    html[data-fontsize="lg"] { --base-size: 17px; --narrative-size: 18.5px; }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; height: 100%; height: 100dvh;
+      background: var(--bg); color: var(--text);
+      font-family: var(--font-sans); font-size: var(--base-size); line-height: 1.5;
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex; flex-direction: column; height: 100%; height: 100dvh;
+      padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    /* Header & Strips */
+    .topbar, .status-strip {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--bg-elev); border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .topbar { padding: 8px 12px; min-height: 54px; z-index: 20; }
+    .status-strip { padding: 6px 12px; font-size: 0.76rem; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-icon {
+      width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0;
+      background: var(--accent-soft); border: 1px solid var(--accent); color: var(--accent);
+      display: grid; place-items: center; font: 700 13px var(--font-serif);
+    }
+    .brand-text { min-width: 0; }
+    .brand-title { font-weight: 700; font-size: 0.98rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-sub { font-size: 0.74rem; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
+    .topbar-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    /* Controls */
+    button, .btn {
+      font: 600 0.85rem inherit; border-radius: var(--radius-sm);
+      border: 1px solid var(--border); background: var(--bg-card); color: var(--text);
+      padding: 7px 11px; min-height: 38px; cursor: pointer; white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s;
+    }
+    button:hover:not(:disabled) { border-color: var(--border-strong); filter: brightness(1.06); }
+    button:active:not(:disabled) { transform: scale(0.97); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-accent { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-danger { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
+    .btn-success { background: var(--success-soft); color: var(--success); border-color: var(--success); }
+    .btn-ghost { background: transparent; border-color: transparent; }
+    .btn-ghost:hover:not(:disabled) { background: var(--bg-card); border-color: var(--border); }
+    .btn-sm { min-height: 32px; padding: 4px 9px; font-size: 0.78rem; }
+    .btn-icon { padding: 7px 9px; }
+
+    .pill {
+      display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px;
+      border-radius: 999px; font-size: 0.72rem; font-weight: 700;
+      border: 1px solid var(--border); background: var(--bg-card); color: var(--text-muted);
+    }
+    .pill-free { background: var(--success-soft); color: var(--success); border-color: var(--success); }
+    .pill-warn, .wake-active, .cleanup-pulse { background: var(--warn-soft) !important; color: var(--warn) !important; border-color: var(--warn) !important; }
+    .pill-ooc { background: var(--ooc-soft); color: var(--ooc); border-color: var(--ooc); }
+    .pill-accent { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+
+    .cleanup-pulse { animation: pulseRing 2s infinite; }
+    .mic-listening { background: var(--danger-soft) !important; border-color: var(--danger) !important; color: var(--danger) !important; animation: pulseRing 1.2s infinite; }
+    @keyframes pulseRing { 0%, 100% { box-shadow: 0 0 0 0 rgba(240,164,75,0.4); } 50% { box-shadow: 0 0 0 5px rgba(240,164,75,0); } }
+
+    /* Workspace & Chat */
+    .workspace { display: flex; flex: 1; min-height: 0; position: relative; }
+    .chat-pane { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+    .scene-banner {
+      display: none; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 5px 12px; background: var(--accent-soft); border-bottom: 1px solid var(--border);
+      font-size: 0.78rem; flex-shrink: 0;
+    }
+    .scene-banner.visible { display: flex; }
+
+    .chat-log {
+      flex: 1; overflow-y: auto; padding: 16px 14px 24px;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .older-banner {
+      max-width: 820px; width: 100%; margin: 0 auto; padding: 8px 12px;
+      border-radius: var(--radius-sm); border: 1px dashed var(--border-strong);
+      background: var(--bg-elev); font-size: 0.78rem; color: var(--text-muted);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .msg {
+      max-width: 820px; width: 100%; margin: 0 auto; padding: 12px 15px;
+      border-radius: var(--radius); border: 1px solid var(--border); position: relative;
+    }
+    .msg-gm { background: var(--gm-bg); font-family: var(--font-serif); font-size: var(--narrative-size); line-height: 1.65; }
+    .msg-user { background: var(--user-bg); border-color: var(--border-strong); margin-left: auto; }
+    .msg-ooc { background: var(--ooc-soft); border-color: var(--ooc); font-family: var(--font-sans); font-size: var(--base-size); }
+    .msg-meta {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font: 0.72rem var(--font-sans); color: var(--text-muted); margin-bottom: 6px;
+    }
+    .msg-body p { margin: 0 0 0.7em; }
+    .msg-body p:last-child { margin-bottom: 0; }
+    .msg-body blockquote {
+      margin: 8px 0; padding: 6px 12px; border-left: 3px solid var(--accent);
+      background: var(--accent-soft); border-radius: 0 6px 6px 0;
+    }
+    .roll-badge {
+      display: inline-block; font: 700 0.82em var(--font-mono); padding: 1px 6px;
+      border-radius: 5px; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent);
+    }
+    .msg-actions {
+      display: flex; align-items: center; gap: 6px; margin-top: 10px; padding-top: 8px;
+      border-top: 1px solid var(--border); font-family: var(--font-sans); flex-wrap: wrap;
+    }
+    .msg-actions button { min-height: 28px; padding: 3px 8px; font-size: 0.74rem; }
+
+    .empty-state {
+      max-width: 520px; margin: 40px auto; text-align: center; padding: 28px 20px;
+      background: var(--bg-elev); border: 1px solid var(--border); border-radius: 16px;
+    }
+    .empty-state h2 { margin: 0 0 8px; font-family: var(--font-serif); color: var(--accent); }
+    .empty-state p { color: var(--text-muted); margin: 0 0 18px; }
+
+    /* Dice & Composer */
+    .dice-bar {
+      display: none; align-items: center; gap: 6px; padding: 8px 12px;
+      background: var(--bg-elev); border-top: 1px solid var(--border); flex-wrap: wrap; flex-shrink: 0;
+    }
+    .dice-bar.open { display: flex; }
+    .dice-ctrl {
+      display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px;
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 0.8rem;
+    }
+    .dice-ctrl input {
+      width: 42px; background: transparent; border: none; color: var(--text);
+      text-align: center; font-size: 16px; font-weight: 700; padding: 4px 0;
+    }
+    .composer { padding: 8px 12px 10px; background: var(--bg-elev); border-top: 1px solid var(--border); flex-shrink: 0; }
+    .composer-inner { max-width: 820px; margin: 0 auto; display: flex; align-items: flex-end; gap: 8px; }
+    .composer textarea {
+      flex: 1; min-height: 44px; max-height: 150px; resize: none; padding: 10px 12px;
+      border-radius: var(--radius); border: 1px solid var(--border);
+      background: var(--bg-input); color: var(--text); font: 16px/1.4 inherit; outline: none;
+    }
+    .composer textarea:focus { border-color: var(--accent); }
+    .composer.ooc-active textarea { border-color: var(--ooc); }
+
+    /* Inspector */
+    .inspector {
+      width: 400px; max-width: 92vw; background: var(--bg-elev); border-left: 1px solid var(--border);
+      display: flex; flex-direction: column; min-height: 0; flex-shrink: 0;
+    }
+    .inspector-tabs {
+      display: flex; overflow-x: auto; border-bottom: 1px solid var(--border);
+      background: var(--bg); padding: 4px 6px 0; gap: 2px; flex-shrink: 0; scrollbar-width: none;
+    }
+    .inspector-tabs::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      border: none; border-bottom: 2px solid transparent; border-radius: 6px 6px 0 0;
+      background: transparent; color: var(--text-muted); padding: 8px 10px; min-height: 38px; font-size: 0.78rem; flex-shrink: 0;
+    }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); background: var(--bg-elev); }
+    .inspector-body { flex: 1; overflow-y: auto; padding: 14px; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* Cards & Forms */
+    .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; margin-bottom: 12px; }
+    .card-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .card-title { font-weight: 700; font-size: 0.88rem; display: flex; align-items: center; gap: 6px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 0.76rem; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; }
+    input[type="text"], input[type="password"], input[type="number"], select, textarea {
+      width: 100%; padding: 8px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+      background: var(--bg-input); color: var(--text); font: 16px inherit; outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    textarea { resize: vertical; line-height: 1.45; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+
+    .avatar {
+      width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+      font-weight: 700; font-size: 1rem; flex-shrink: 0; user-select: none;
+      border: 1px solid var(--border-strong); background: var(--accent-soft); color: var(--accent);
+    }
+    .avatar-sm { width: 30px; height: 30px; font-size: 0.86rem; }
+    .tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag {
+      display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px;
+      border-radius: 999px; background: var(--bg-elev); border: 1px solid var(--border); font-size: 0.8rem;
+    }
+    .npc-item, .clock-item {
+      display: flex; gap: 10px; padding: 9px; border-radius: var(--radius-sm);
+      background: var(--bg-elev); border: 1px solid var(--border); margin-bottom: 8px;
+    }
+    .clock-item { align-items: center; gap: 12px; }
+    .npc-info { flex: 1; min-width: 0; }
+    .npc-name { font-weight: 700; font-size: 0.88rem; }
+    .npc-notes { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
+    .clock-svg { width: 52px; height: 52px; flex-shrink: 0; cursor: pointer; }
+
+    .switch-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 10px 12px; border-radius: var(--radius-sm); background: var(--bg-card); border: 1px solid var(--border); margin-bottom: 10px;
+    }
+    .switch { position: relative; width: 46px; height: 26px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; inset: 0; background: var(--border-strong); border-radius: 999px; cursor: pointer; transition: 0.2s; }
+    .slider::before { content: ""; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: 0.2s; }
+    .switch input:checked + .slider { background: var(--success); }
+    .switch input:checked + .slider::before { transform: translateX(20px); }
+
+    /* Overlays */
+    .backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.58); z-index: 40; backdrop-filter: blur(2px); }
+    .backdrop.open { display: block; }
+    .modal { display: none; position: fixed; inset: 0; z-index: 50; padding: 16px; align-items: center; justify-content: center; pointer-events: none; }
+    .modal.open { display: flex; }
+    .modal-box {
+      pointer-events: auto; width: 100%; max-width: 620px; max-height: 90dvh;
+      background: var(--bg-elev); border: 1px solid var(--border-strong); border-radius: 16px;
+      box-shadow: var(--shadow); display: flex; flex-direction: column; overflow: hidden;
+    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--border); font-weight: 700; }
+    .modal-body { padding: 16px; overflow-y: auto; flex: 1; }
+    .modal-foot { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+
+    .popover {
+      display: none; position: fixed; top: 56px; right: 12px; z-index: 60; width: 230px;
+      background: var(--bg-elev); border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: var(--shadow); padding: 10px;
+    }
+    .popover.open { display: block; }
+
+    .toast-wrap {
+      position: fixed; bottom: calc(74px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+      z-index: 80; display: flex; flex-direction: column; gap: 6px; pointer-events: none; width: max-content; max-width: 92vw;
+    }
+    .toast {
+      background: var(--bg-card); color: var(--text); border: 1px solid var(--border-strong); box-shadow: var(--shadow);
+      padding: 9px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 600; text-align: center; animation: fadeUp 0.2s ease;
+    }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .mobile-only { display: none; }
+    @media (max-width: 959px) {
+      .mobile-only { display: inline-flex; }
+      .desktop-only { display: none !important; }
+      .inspector {
+        position: fixed; top: 0; right: 0; bottom: 0; z-index: 45;
+        transform: translateX(100%); transition: transform 0.22s ease;
+        padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); box-shadow: var(--shadow);
+      }
+      .inspector.open { transform: translateX(0); }
+      .topbar { padding: 6px 10px; }
+      .brand-title { font-size: 0.9rem; }
+      button, .btn { min-height: 40px; }
+    }
+    .muted { color: var(--text-muted); font-size: 0.8rem; }
+    .mt-8 { margin-top: 8px; }
+    .mb-8 { margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" id="brandAvatar">20</div>
+      <div class="brand-text">
+        <div class="brand-title" id="headerTitle">Solo Chronicle</div>
+        <div class="brand-sub"><span id="headerRound">No Campaign</span><span id="headerTone"></span></div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button id="btnWake" class="btn-sm" title="Keep phone screen awake">☀ <span id="wakeLabel">No Sleep</span></button>
+      <button id="btnCampaigns" class="btn-sm" title="Saved Campaigns & New Game">📚 <span class="desktop-only">Campaigns</span></button>
+      <button id="btnInspector" class="btn-sm mobile-only" title="Ledger, Summary, Notes & Saves">📋 Sheet</button>
+      <button id="btnSettings" class="btn-sm btn-icon" title="AI & App Settings">⚙️</button>
+    </div>
+  </header>
+
+  <div class="popover" id="wakePopover">
+    <div class="card-title mb-8">☀ Keep Screen Awake</div>
+    <div class="muted mb-8" id="wakeStatusText">Screen sleep is normal.</div>
+    <div class="grid-2">
+      <button class="btn-sm" data-wake="0">Off</button>
+      <button class="btn-sm" data-wake="-1">Always On</button>
+      <button class="btn-sm" data-wake="15">15 min</button>
+      <button class="btn-sm" data-wake="30">30 min</button>
+      <button class="btn-sm" data-wake="60">60 min</button>
+      <button class="btn-sm" data-wake="120">2 hrs</button>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <main class="chat-pane">
+      <div class="status-strip">
+        <div class="row">
+          <span class="pill" id="modelPill">Model: openrouter/free</span>
+          <span class="pill" id="tokenPill" title="Estimated tokens for your next prompt">~0 tok</span>
+        </div>
+        <div class="row">
+          <button id="btnQuickCleanup" class="btn-sm" data-action="cleanup" title="Deduplicate & compress Summary + Ledger">🧹 Cleanup</button>
+          <button id="btnRollback" class="btn-sm" title="Undo last round & restore your previous action">↩ Rollback 1 Round</button>
+        </div>
+      </div>
+
+      <div class="scene-banner" id="sceneBanner">
+        <span>📍 <strong id="sceneBannerText"></strong></span>
+        <span class="muted">Summary Scene Tag</span>
+      </div>
+
+      <div class="chat-log" id="chatLog"></div>
+
+      <div class="dice-bar" id="diceBar">
+        <div class="dice-ctrl"><span>#</span><input type="number" id="diceCount" value="1" min="1" max="20" /></div>
+        <div class="dice-ctrl"><span>Mod</span><input type="number" id="diceMod" value="0" min="-99" max="99" /></div>
+        <button class="btn-sm" data-die="4">d4</button>
+        <button class="btn-sm" data-die="6">d6</button>
+        <button class="btn-sm" data-die="8">d8</button>
+        <button class="btn-sm" data-die="10">d10</button>
+        <button class="btn-sm" data-die="12">d12</button>
+        <button class="btn-sm btn-accent" data-die="20">d20</button>
+        <button class="btn-sm" data-die="100">d100</button>
+      </div>
+
+      <div class="composer" id="composerWrap">
+        <div class="composer-inner">
+          <button id="btnDiceToggle" class="btn-icon" title="Dice Roller">🎲</button>
+          <button id="btnMic" class="btn-icon" title="Voice Dictation (Speech-to-Text)">🎤</button>
+          <button id="btnOocToggle" class="btn-sm" title="Out-of-Character question (0 state changes, does not advance round)">OOC</button>
+          <textarea id="actionInput" rows="1" placeholder="Describe your action..."></textarea>
+          <button id="btnSend" class="btn-accent">Send</button>
+        </div>
+      </div>
+    </main>
+
+    <aside class="inspector" id="inspector">
+      <div class="inspector-tabs" id="inspectorTabs">
+        <button class="tab-btn active" data-tab="ledger">Ledger</button>
+        <button class="tab-btn" data-tab="summary">Summary</button>
+        <button class="tab-btn" data-tab="world">World</button>
+        <button class="tab-btn" data-tab="clocks">Clocks</button>
+        <button class="tab-btn" data-tab="notes">Notes</button>
+        <button class="tab-btn" data-tab="saves">Saves</button>
+        <button class="tab-btn" data-tab="info">Plot & Rules</button>
+        <button class="tab-btn mobile-only" data-action="close-modals" style="margin-left:auto;">✕</button>
+      </div>
+
+      <div class="inspector-body">
+        <section class="tab-pane active" id="tab-ledger">
+          <div class="row-between mb-8">
+            <span class="muted">Updated only on change</span>
+            <div class="row">
+              <button class="btn-sm" id="btnEditLedger">✏️ Edit</button>
+              <button class="btn-sm btn-success" data-action="pin-save" title="Save pinned checkpoint of Summary & Ledger">💾 Save</button>
+            </div>
+          </div>
+          <div id="ledgerView"></div>
+        </section>
+
+        <section class="tab-pane" id="tab-summary">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">📜 Campaign Summary</div>
+              <span class="pill" id="summaryTokBadge">~0 tok</span>
+            </div>
+            <div class="field">
+              <label>⚡ Summary Auto-Update Cadence</label>
+              <select id="quickSummaryCadence">
+                <option value="1">Every Round (Standard)</option>
+                <option value="2">Every 2 Rounds (Token Saver — uses 2-turn window)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>📍 Current Scene (Location · Time · Weather/Mood)</label>
+              <input type="text" id="sceneEditor" placeholder="e.g., Dock 7 · Midnight · Heavy Rain" />
+            </div>
+            <div class="field">
+              <label>Rolling Story Summary</label>
+              <textarea id="summaryEditor" rows="8" placeholder="Summary will populate after Round 1..."></textarea>
+            </div>
+            <div class="row-between mt-8">
+              <button class="btn-sm" id="btnCleanupSummary" data-action="cleanup">🧹 Cleanup & Compress</button>
+              <div class="row">
+                <button class="btn-sm btn-primary" id="btnSaveSummaryText">Apply Edit</button>
+                <button class="btn-sm btn-success" data-action="pin-save">💾 Pin Save</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="tab-pane" id="tab-world">
+          <div class="row-between mb-8">
+            <span class="pill pill-accent">🔒 AI Read-Only Setting</span>
+            <div class="row">
+              <span class="pill" id="worldTokBadge">~0 tok</span>
+              <button class="btn-sm" id="btnToggleWorldEdit">✏️ Edit World</button>
+            </div>
+          </div>
+
+          <div id="worldReadView">
+            <div class="card">
+              <div class="card-header"><div class="card-title">🗺️ General Area & Region</div></div>
+              <div id="infoWorldArea" style="white-space:pre-wrap; font-size:0.86rem;"></div>
+            </div>
+            <div class="card">
+              <div class="card-header"><div class="card-title">🏰 Cities, Settlements & Factions</div></div>
+              <div id="infoWorldFactions" style="white-space:pre-wrap; font-size:0.86rem;"></div>
+            </div>
+          </div>
+
+          <div class="card" id="worldEditView" style="display:none;">
+            <div class="card-header">
+              <div class="card-title">✏️ Edit World Setting (0 Tokens)</div>
+            </div>
+            <div class="field">
+              <label>General Area & Region Overview</label>
+              <textarea id="edWorldArea" rows="4" placeholder="Geography, atmosphere, magic/tech level, regional situation..."></textarea>
+            </div>
+            <div class="field">
+              <label>Cities, Settlements & Factions</label>
+              <textarea id="edWorldFactions" rows="7" placeholder="Cities: ...\nFactions: ..."></textarea>
+            </div>
+            <div class="row-between mt-8">
+              <button class="btn-sm" id="btnCancelWorldEdit">Cancel</button>
+              <button class="btn-sm btn-accent" id="btnSaveWorldEdit">Save World Setting</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="tab-pane" id="tab-clocks">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">⏱ Progress Clocks</div>
+              <span class="muted">Tap clock to tick</span>
+            </div>
+            <div id="clocksList"></div>
+            <div class="field mt-8">
+              <label>New Clock Title</label>
+              <input type="text" id="newClockTitle" placeholder="e.g., Guard Alert, Ritual Countdown" />
+            </div>
+            <div class="row-between">
+              <div class="row">
+                <select id="newClockSegments" style="width:auto;">
+                  <option value="4">4 seg</option>
+                  <option value="6" selected>6 seg</option>
+                  <option value="8">8 seg</option>
+                  <option value="10">10 seg</option>
+                  <option value="12">12 seg</option>
+                </select>
+                <label class="row" style="font-size:0.78rem; color:var(--text-muted); cursor:pointer;">
+                  <input type="checkbox" id="newClockSend" style="width:auto;" /> Send to GM
+                </label>
+              </div>
+              <button class="btn-sm btn-accent" id="btnAddClock">+ Add</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="tab-pane" id="tab-notes">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">📝 Personal Notes</div>
+              <span class="pill pill-free">Local · 0 Tokens</span>
+            </div>
+            <p class="muted mb-8">Your private scratchpad (theories, clues, plans). Never sent to the AI.</p>
+            <textarea id="personalNotes" rows="15" placeholder="Write private player notes here..."></textarea>
+          </div>
+        </section>
+
+        <section class="tab-pane" id="tab-saves">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">📌 Pinned Manual Save</div>
+              <button class="btn-sm btn-success" data-action="pin-save">💾 Save Now</button>
+            </div>
+            <p class="muted mb-8">Protected checkpoint of your Summary & Ledger. Never overwritten by auto-saves.</p>
+            <div id="manualSaveSlot"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🔄 3 Rolling Auto-Saves</div>
+              <span class="muted">Last 3 rounds</span>
+            </div>
+            <div id="rollingSavesList"></div>
+          </div>
+        </section>
+
+        <section class="tab-pane" id="tab-info">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">📏 Response Length</div>
+              <span class="muted">Affects output tokens</span>
+            </div>
+            <div class="row" id="verbosityGroup">
+              <button class="btn-sm" data-verb="crisp">Crisp (~80w)</button>
+              <button class="btn-sm" data-verb="balanced">Balanced (~160w)</button>
+              <button class="btn-sm" data-verb="rich">Rich (~280w)</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🔒 Overarching Plot</div>
+              <span class="pill pill-accent">Locked</span>
+            </div>
+            <div id="infoPlot" style="white-space:pre-wrap; font-size:0.86rem;"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🔒 Ruleset & GM Tone</div>
+              <span class="pill pill-accent">Locked</span>
+            </div>
+            <div class="muted mb-8" id="infoTone"></div>
+            <div id="infoRules" style="white-space:pre-wrap; font-size:0.84rem;"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">📊 Token & Storage Stats</div>
+              <span class="pill pill-free">Split KV + IndexedDB</span>
+            </div>
+            <div class="muted" id="tokenStatsBox">No requests yet.</div>
+          </div>
+        </section>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="backdrop" id="backdrop" data-action="close-modals"></div>
+
+<!-- NEW CAMPAIGN MODAL -->
+<div class="modal" id="modalSetup">
+  <div class="modal-box">
+    <div class="modal-head">
+      <span>⚔️ New Campaign Setup</span>
+      <button class="btn-sm btn-ghost" data-action="close-modals">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="card" style="background:var(--accent-soft); border-color:var(--accent);">
+        <div class="card-title mb-8">✨ Optional AI-Assisted Setup</div>
+        <div class="row">
+          <input type="text" id="setupAiPrompt" placeholder="Theme/idea (e.g., Cozy steampunk detective in a floating city)" style="flex:1;" />
+          <button class="btn-sm btn-accent" id="btnAiGenerateSetup">Generate Draft</button>
+        </div>
+        <div class="muted mt-8">Fills in Plot, World Setting, PC, Gear, and NPCs below so you can edit before locking.</div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>Campaign Title</label><input type="text" id="setupTitle" placeholder="The Sunken Spire" /></div>
+        <div class="field">
+          <label>GM Style / Tone Tag</label>
+          <select id="setupTone">
+            <option value="Heroic Fantasy">Heroic Fantasy</option>
+            <option value="Gritty & Lethal">Gritty & Lethal</option>
+            <option value="Cozy Mystery">Cozy Mystery</option>
+            <option value="Sci-Fi Noir">Sci-Fi Noir</option>
+            <option value="Eldritch Horror">Eldritch Horror</option>
+            <option value="Swashbuckling Adventure">Swashbuckling Adventure</option>
+            <option value="Custom">Custom...</option>
+          </select>
+        </div>
+      </div>
+      <div class="field" id="setupToneCustomWrap" style="display:none;">
+        <label>Custom Tone</label>
+        <input type="text" id="setupToneCustom" placeholder="e.g., Whimsical dark fairy tale" />
+      </div>
+      <div class="field">
+        <label>Ruleset Preset (Locked once game starts)</label>
+        <select id="setupPreset">
+          <option value="dnd5e">D&D 5e-Lite (d20 + mod vs DC)</option>
+          <option value="pbta">PbtA / 2d6 (10+ hit, 7-9 mixed, 6- miss)</option>
+          <option value="fate">Fate-Lite (Aspects & Narrative Shifts)</option>
+          <option value="freeform">Freeform Narrative (Fiction-First)</option>
+          <option value="custom">Custom Ruleset</option>
+        </select>
+      </div>
+      <div class="field"><label>Ruleset Text</label><textarea id="setupRules" rows="3"></textarea></div>
+      <div class="field">
+        <label>Overarching Plot (Locked once game starts)</label>
+        <textarea id="setupPlot" rows="3" placeholder="The main premise, central mystery, or overarching goal..."></textarea>
+      </div>
+      <div class="card">
+        <div class="card-title mb-8">🗺️ World Setting (General Area, Cities & Factions)</div>
+        <div class="field">
+          <label>General Area / Region Overview</label>
+          <textarea id="setupSettingArea" rows="2" placeholder="e.g., The Shattered Reach — storm-lashed islands linked by sky-bridges and ancient beacon towers."></textarea>
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label>Cities / Locations & Factions</label>
+          <textarea id="setupSettingFactions" rows="3" placeholder="Cities: Brasshaven (trade hub), Saltspire (cliff fortress)&#10;Factions: Sky-Guild (airship monopoly), Tidewatch (wardens), Whispering Coin (smugglers)"></textarea>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title mb-8">🧙 Starting Player Character</div>
+        <div class="grid-2">
+          <div class="field"><label>Name</label><input type="text" id="setupPcName" placeholder="Kaelen Voss" /></div>
+          <div class="field"><label>Avatar Emoji (optional)</label><input type="text" id="setupPcAvatar" placeholder="🗡️ (or blank for initials)" maxlength="4" /></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Class / Concept</label><input type="text" id="setupPcConcept" placeholder="Lvl 1 Rogue Scout" /></div>
+          <div class="field"><label>HP / Vitals</label><input type="text" id="setupPcHp" placeholder="18/18" /></div>
+        </div>
+        <div class="field"><label>Stats / Traits</label><input type="text" id="setupPcStats" placeholder="STR 10, DEX 16, INT 14, CHA 12" /></div>
+        <div class="field"><label>Starting Items / Gear (comma-separated)</label><input type="text" id="setupPcItems" placeholder="Dagger, Torch, Lockpicks, 15 Gold" /></div>
+        <div class="field">
+          <label>Starting Known NPCs (optional, one per line: Name | Role | Relation | Note)</label>
+          <textarea id="setupNpcs" rows="2" placeholder="Mira | Innkeeper | Friendly | Knows rumors of the spire"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button data-action="close-modals">Cancel</button>
+      <button class="btn-accent" id="btnLockAndStart">🔒 Lock & Start Campaign</button>
+    </div>
+  </div>
+</div>
+
+<!-- CAMPAIGNS LIBRARY MODAL -->
+<div class="modal" id="modalCampaigns">
+  <div class="modal-box">
+    <div class="modal-head">
+      <span>📚 Saved Campaigns & Characters</span>
+      <button class="btn-sm btn-ghost" data-action="close-modals">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="row-between mb-8">
+        <button class="btn-accent" id="btnNewCampaign">+ New Campaign</button>
+        <div class="row">
+          <button class="btn-sm" id="btnExportActive">⬇ Export Active</button>
+          <button class="btn-sm" id="btnExportAll">⬇ Export All</button>
+          <button class="btn-sm" id="btnOpenImport">⬆ Import JSON</button>
+        </div>
+      </div>
+      <div id="campaignList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- IMPORT MODAL -->
+<div class="modal" id="modalImport">
+  <div class="modal-box">
+    <div class="modal-head">
+      <span>⬆ Import Campaign / Library JSON</span>
+      <button class="btn-sm btn-ghost" data-action="close-modals">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field"><label>Upload .json file</label><input type="file" id="importFile" accept=".json,application/json" /></div>
+      <div class="field"><label>Or paste JSON directly (handy on mobile)</label><textarea id="importText" rows="8" placeholder='{"version":3,...}'></textarea></div>
+    </div>
+    <div class="modal-foot">
+      <button data-action="close-modals">Cancel</button>
+      <button class="btn-primary" id="btnConfirmImport">Import</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal" id="modalSettings">
+  <div class="modal-box">
+    <div class="modal-head">
+      <span>⚙️ OpenRouter & App Settings</span>
+      <button class="btn-sm btn-ghost" data-action="close-modals">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>OpenRouter API Key (stored locally in your browser only)</label>
+        <div class="row">
+          <input type="password" id="setApiKey" placeholder="sk-or-v1-..." style="flex:1;" />
+          <button class="btn-sm" id="btnToggleKey">Show</button>
+        </div>
+      </div>
+      <div class="switch-row">
+        <div>
+          <div style="font-weight:700; font-size:0.88rem;">🛡️ Free Tier Only Mode</div>
+          <div class="muted">When ON, strictly blocks paid models and only submits to $0 / :free models.</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="setFreeOnly" checked /><span class="slider"></span></label>
+      </div>
+      <div class="field">
+        <div class="row-between mb-8">
+          <label style="margin:0;">Default Primary AI Model</label>
+          <button class="btn-sm" id="btnRefreshModels">🔄 Refresh Models</button>
+        </div>
+        <input type="text" id="modelFilter" placeholder="Filter models (e.g., llama, gemma, deepseek)..." class="mb-8" />
+        <select id="setPrimaryModel"></select>
+      </div>
+      <div class="field">
+        <label>Free-Tier Fallback Model (used automatically if Primary fails)</label>
+        <select id="setFallbackModel"></select>
+      </div>
+      <div class="field">
+        <label>Summary Update Cadence</label>
+        <select id="setSummaryCadence">
+          <option value="1">Every Round (Standard)</option>
+          <option value="2">Every 2 Rounds (Token Saver — skips redundant summary since last 2 turns are sent)</option>
+        </select>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Theme</label>
+          <select id="setTheme">
+            <option value="slate">Slate Dark (Default)</option>
+            <option value="oled">Dark OLED (Battery Saver)</option>
+            <option value="parchment">Warm Parchment</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Font Size</label>
+          <select id="setFontSize">
+            <option value="sm">Small</option>
+            <option value="md">Medium</option>
+            <option value="lg">Large</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button data-action="close-modals">Close</button>
+      <button class="btn-accent" id="btnSaveSettings">Save Settings</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT LEDGER MODAL -->
+<div class="modal" id="modalEditLedger">
+  <div class="modal-box">
+    <div class="modal-head">
+      <span>✏️ Edit Character Ledger (0 Tokens)</span>
+      <button class="btn-sm btn-ghost" data-action="close-modals">✕</button>
+    </div>
+    <div class="modal-body" id="editLedgerBody"></div>
+    <div class="modal-foot">
+      <button data-action="close-modals">Cancel</button>
+      <button class="btn-accent" id="btnSaveLedgerEdit">Save Ledger</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // --- CONSTANTS & KEYS ---
+  const LEGACY_V2_KEY = 'solo_chronicle_ttrpg_v2';
+  const META_KEY = 'solo_chronicle_meta_v3';
+  const CAMP_PREFIX = 'solo_chronicle_camp_';
+  const CHAT_FALLBACK_PREFIX = 'solo_chronicle_chat_';
+  const IDB_NAME = 'solo_chronicle_idb_v1';
+  const IDB_STORE = 'chatLogs';
+  const MODELS_CACHE_KEY = 'solo_chronicle_or_models_v1';
+  const OPENROUTER_CHAT_URL = 'https://openrouter.ai/api/v1/chat/completions';
+  const OPENROUTER_MODELS_URL = 'https://openrouter.ai/api/v1/models';
+  const CHAT_PAGE_SIZE = 40;
+
+  const THEME_COLORS = { slate: '#0f141e', oled: '#000000', parchment: '#f3ecdc' };
+  const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+
+  const RULESET_PRESETS = {
+    dnd5e: 'D&D 5e-Lite: Roll 1d20 + stat mod vs DC (10 Easy, 15 Med, 20 Hard). Track HP, Adv/Disadv, and gear. Nat 20 = crit; Nat 1 = complication.',
+    pbta: 'PbtA (2d6): Roll 2d6 + stat (-1 to +3). 10+ = full hit; 7-9 = mixed/cost; 6- = GM dramatic move.',
+    fate: 'Fate-Lite: Use Aspects and narrative positioning (+2/reroll on invoke; twists on compel). Fail, Tie, Succeed, Succeed with Style.',
+    freeform: 'Freeform Narrative: Fiction-first solo roleplay. Resolve logically from traits, gear, and situation; roll only at high tension.',
+    custom: ''
+  };
+
+  const DEFAULT_FREE_MODELS = [
+    { id: 'openrouter/free', name: 'OpenRouter Free Router (Auto-picks best :free)', isFree: true },
+    { id: 'meta-llama/llama-3.3-70b-instruct:free', name: 'Llama 3.3 70B Instruct (:free)', isFree: true },
+    { id: 'google/gemma-3-27b-it:free', name: 'Gemma 3 27B IT (:free)', isFree: true },
+    { id: 'deepseek/deepseek-r1-0528:free', name: 'DeepSeek R1 (:free)', isFree: true },
+    { id: 'mistralai/mistral-small-3.1-24b-instruct:free', name: 'Mistral Small 3.1 24B (:free)', isFree: true },
+    { id: 'qwen/qwen3-32b:free', name: 'Qwen 3 32B (:free)', isFree: true }
+  ];
+
+  // --- MEMOIZED DOM & MICRO-UTILITIES ---
+  const domCache = new Map();
+  const $ = (id) => {
+    let el = domCache.get(id);
+    if (!el || !el.isConnected) {
+      el = document.getElementById(id);
+      if (el) domCache.set(id, el);
+    }
+    return el;
+  };
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESC_MAP[c]);
+  const clone = typeof structuredClone === 'function' ? structuredClone : (o) => JSON.parse(JSON.stringify(o));
+  const uid = () => 'c_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+  const estimateTokens = (text) => Math.ceil((text || '').length / 4);
+  const debounce = (fn, ms) => {
+    let t = null;
+    const run = (...args) => { clearTimeout(t); t = setTimeout(() => { t = null; fn(...args); }, ms); };
+    run.flush = () => { if (t) { clearTimeout(t); t = null; fn(); } };
+    return run;
+  };
+
+  // --- INDEXEDDB CHAT STORE (WITH LOCALSTORAGE FALLBACK) ---
+  let idbPromise = null;
+  function openChatDb() {
+    if (idbPromise) return idbPromise;
+    idbPromise = new Promise((resolve) => {
+      if (!('indexedDB' in window)) return resolve(null);
+      try {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+    return idbPromise;
+  }
+
+  async function idbGetChat(id) {
+    const db = await openChatDb();
+    if (db) {
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get(id);
+          req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+          req.onerror = () => resolve([]);
+        } catch { resolve([]); }
+      });
+    }
+    try { return JSON.parse(localStorage.getItem(CHAT_FALLBACK_PREFIX + id) || '[]'); } catch { return []; }
+  }
+
+  async function idbPutChat(id, chatLog) {
+    const db = await openChatDb();
+    if (db) {
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(chatLog || [], id);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        } catch { resolve(false); }
+      });
+    }
+    try { localStorage.setItem(CHAT_FALLBACK_PREFIX + id, JSON.stringify(chatLog || [])); } catch {}
+    return true;
+  }
+
+  async function idbDelChat(id) {
+    const db = await openChatDb();
+    if (db) {
+      try {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).delete(id);
+      } catch {}
+    }
+    try { localStorage.removeItem(CHAT_FALLBACK_PREFIX + id); } catch {}
+  }
+
+  // --- SPLIT PER-CAMPAIGN METADATA STORAGE ---
+  function defaultMeta() {
+    return {
+      version: 3,
+      settings: {
+        apiKey: '',
+        freeOnlyMode: true,
+        primaryModel: 'openrouter/free',
+        fallbackFreeModel: 'openrouter/free',
+        theme: 'slate',
+        fontSize: 'md',
+        verbosity: 'balanced',
+        summaryCadence: 2 // Default token-saver: updates summary every 2 rounds (lossless with 2-turn window)
+      },
+      activeCampaignId: null,
+      campaignIds: []
+    };
+  }
+
+  let meta = defaultMeta();
+  let activeCamp = null;
+  let availableModels = [];
+  let freeModelSet = new Set();
+  let isStreaming = false;
+  let abortController = null;
+  let oocMode = false;
+  let chatRenderLimit = CHAT_PAGE_SIZE;
+  let cachedPromptOverheadChars = 0;
+
+  function saveMeta() {
+    try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch {}
+  }
+
+  function readCampHeader(id) {
+    try {
+      const raw = localStorage.getItem(CAMP_PREFIX + id);
+      return raw ? JSON.parse(raw) : null;
+    } catch { return null; }
+  }
+
+  function writeCampHeader(camp) {
+    if (!camp?.id) return;
+    const { chatLog, ...header } = camp;
+    try {
+      localStorage.setItem(CAMP_PREFIX + camp.id, JSON.stringify(header));
+      if (!meta.campaignIds.includes(camp.id)) meta.campaignIds.push(camp.id);
+      saveMeta();
+    } catch {
+      toast('Browser storage full! Export a JSON backup.', 'warn');
+    }
+  }
+
+  function saveActiveNow(includeChat = false) {
+    if (!activeCamp) return saveMeta();
+    writeCampHeader(activeCamp);
+    if (includeChat) idbPutChat(activeCamp.id, activeCamp.chatLog || []);
+  }
+  const saveActiveHeaderDebounced = debounce(() => saveActiveNow(false), 300);
+  window.addEventListener('pagehide', () => saveActiveHeaderDebounced.flush());
+
+  async function loadCampaignIntoMemory(id) {
+    if (!id) { activeCamp = null; meta.activeCampaignId = null; saveMeta(); return null; }
+    const header = readCampHeader(id);
+    if (!header) { activeCamp = null; return null; }
+    const chatLog = await idbGetChat(id);
+    activeCamp = { ...header, chatLog };
+    meta.activeCampaignId = id;
+    chatRenderLimit = CHAT_PAGE_SIZE;
+    saveMeta();
+    return activeCamp;
+  }
+
+  async function storeFullCampaign(camp) {
+    if (!camp?.id) return;
+    const logs = Array.isArray(camp.chatLog) ? camp.chatLog : [];
+    writeCampHeader(camp);
+    await idbPutChat(camp.id, logs);
+  }
+
+  async function migrateAndInitStorage() {
+    try {
+      const rawMeta = localStorage.getItem(META_KEY);
+      if (rawMeta) {
+        const parsed = JSON.parse(rawMeta);
+        const def = defaultMeta();
+        meta = {
+          ...def,
+          ...parsed,
+          settings: { ...def.settings, ...(parsed.settings || {}) },
+          campaignIds: Array.isArray(parsed.campaignIds) ? parsed.campaignIds : []
+        };
+      } else {
+        // Check for v2 monolithic state and migrate seamlessly to v3 split KV + IndexedDB
+        const legacyRaw = localStorage.getItem(LEGACY_V2_KEY);
+        if (legacyRaw) {
+          const legacy = JSON.parse(legacyRaw);
+          const def = defaultMeta();
+          meta.settings = { ...def.settings, ...(legacy.settings || {}) };
+          meta.activeCampaignId = legacy.activeCampaignId || null;
+          const camps = Object.values(legacy.campaigns || {});
+          for (const c of camps) {
+            if (c?.id) await storeFullCampaign(c);
+          }
+          saveMeta();
+          localStorage.removeItem(LEGACY_V2_KEY);
+        }
+      }
+    } catch {
+      meta = defaultMeta();
+    }
+
+    const targetId = meta.activeCampaignId && readCampHeader(meta.activeCampaignId)
+      ? meta.activeCampaignId
+      : (meta.campaignIds.find((id) => readCampHeader(id)) || null);
+    await loadCampaignIntoMemory(targetId);
+  }
+
+  const getActive = () => activeCamp;
+
+  // --- MODELS CACHE & GUARD ---
+  function setModelsList(list) {
+    availableModels = list;
+    freeModelSet = new Set(list.filter((m) => m.isFree).map((m) => m.id));
+    freeModelSet.add('openrouter/free');
+  }
+
+  (function initCachedModels() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(MODELS_CACHE_KEY) || '');
+      if (Array.isArray(parsed.models) && parsed.models.length) return setModelsList(parsed.models);
+    } catch {}
+    setModelsList([...DEFAULT_FREE_MODELS]);
+  })();
+
+  const isModelFree = (id) => !!id && (id.endsWith(':free') || freeModelSet.has(id));
+  const getFallbackModel = () => (isModelFree(meta.settings.fallbackFreeModel) ? meta.settings.fallbackFreeModel : 'openrouter/free');
+  const resolveModelForRequest = () => {
+    const { freeOnlyMode, primaryModel } = meta.settings;
+    const fb = getFallbackModel();
+    return freeOnlyMode ? (isModelFree(primaryModel) ? primaryModel : fb) : (primaryModel || fb);
+  };
+
+  // --- SHARED PARSERS & FORMATTERS ---
+  const parseItemCsv = (str) => (str || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const parseNpcLines = (str) => (str || '').split('\n').map((line) => {
+    const p = line.split('|').map((s) => s.trim());
+    return p[0] ? { name: p[0], role: p[1] || '', relation: p[2] || 'Neutral', notes: p[3] || '', avatar: p[4] || '' } : null;
+  }).filter(Boolean);
+
+  function stripReasoning(raw) {
+    if (!raw) return '';
+    return String(raw)
+      .replace(/<think>[\s\S]*?<\/think>/gi, '')
+      .replace(/<think>[\s\S]*$/gi, '')
+      .trim();
+  }
+
+  function extractJsonObject(raw) {
+    if (!raw) return null;
+    const cleaned = stripReasoning(raw)
+      .replace(/```(?:json)?/gi, '')
+      .trim();
+    if (!cleaned || /^NONE$/i.test(cleaned) || cleaned === '{}') return null;
+
+    // Collect balanced {...} candidates and test from last to first
+    const candidates = [];
+    let depth = 0, start = -1, inStr = false, escNext = false;
+    for (let i = 0; i < cleaned.length; i++) {
+      const ch = cleaned[i];
+      if (escNext) { escNext = false; continue; }
+      if (ch === '\\' && inStr) { escNext = true; continue; }
+      if (ch === '"') { inStr = !inStr; continue; }
+      if (inStr) continue;
+      if (ch === '{') {
+        if (depth === 0) start = i;
+        depth++;
+      } else if (ch === '}' && depth > 0) {
+        depth--;
+        if (depth === 0 && start !== -1) candidates.push(cleaned.slice(start, i + 1));
+      }
+    }
+    for (let i = candidates.length - 1; i >= 0; i--) {
+      const cand = candidates[i].replace(/,\s*([}\]])/g, '$1');
+      try { return JSON.parse(cand); } catch {}
+    }
+    return null;
+  }
+
+  function getInitials(name) {
+    const parts = (name || '?').trim().split(/\s+/);
+    return (parts.length >= 2 ? parts[0][0] + parts[1][0] : (parts[0] || '?').slice(0, 2)).toUpperCase();
+  }
+
+  function avatarColor(name) {
+    let h = 0;
+    for (let i = 0, s = name || ''; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
+    return `hsl(${h}, 48%, 32%)`;
+  }
+
+  function renderAvatar(name, emoji, small = false) {
+    const cls = small ? 'avatar avatar-sm' : 'avatar';
+    if (emoji && emoji.trim()) return `<div class="${cls}">${esc(emoji.trim())}</div>`;
+    return `<div class="${cls}" style="background:${avatarColor(name)};color:#fff;border-color:transparent;">${esc(getInitials(name))}</div>`;
+  }
+
+  function formatNarrative(text) {
+    const html = esc(text || '')
+      .replace(/\[Roll:[^\]]+\]/g, '<span class="roll-badge">$&</span>')
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.+?)\*/g, '<em>$1</em>');
+    return html.split(/\n{2,}/).map((b) => {
+      const t = b.trim();
+      if (!t) return '';
+      return t.startsWith('&gt; ')
+        ? `<blockquote>${t.replace(/^&gt;\s?/gm, '').replace(/\n/g, '<br>')}</blockquote>`
+        : `<p>${t.replace(/\n/g, '<br>')}</p>`;
+    }).join('');
+  }
+
+  function toast(msg, type = 'info') {
+    const el = document.createElement('div');
+    el.className = 'toast';
+    if (type === 'warn') el.style.borderColor = 'var(--warn)';
+    else if (type === 'err') el.style.borderColor = 'var(--danger)';
+    else if (type === 'ok') el.style.borderColor = 'var(--success)';
+    el.textContent = msg;
+    $('toastWrap').appendChild(el);
+    setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; }, 2700);
+    setTimeout(() => el.remove(), 3000);
+  }
+
+  function applyAppearance() {
+    const { theme = 'slate', fontSize = 'md' } = meta.settings;
+    document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.setAttribute('data-fontsize', fontSize);
+    $('metaThemeColor').setAttribute('content', THEME_COLORS[theme] || '#0f141e');
+  }
+
+  // --- TOKEN-OPTIMIZED PROMPT BUILDER & SUMMARY CADENCE ---
+  function compactLedgerForPrompt(c) {
+    const pc = c.ledger.pc || {};
+    const pcParts = [
+      pc.name && `Name:${pc.name}`, pc.concept && `Concept:${pc.concept}`,
+      pc.hp && `HP:${pc.hp}`, pc.stats && `Stats:${pc.stats}`,
+      pc.status && `Status:${pc.status}`, pc.notes && `Notes:${pc.notes}`
+    ].filter(Boolean);
+
+    const lines = [];
+    if (pcParts.length) lines.push('PC: ' + pcParts.join(' | '));
+    if (c.ledger.items?.length) lines.push('Gear: ' + c.ledger.items.join(', '));
+    if (c.ledger.npcs?.length) {
+      lines.push('NPCs: ' + c.ledger.npcs.map((n) => {
+        const extra = [n.role, n.relation, n.notes].filter(Boolean).join('; ');
+        return extra ? `${n.name} (${extra})` : n.name;
+      }).join(' | '));
+    }
+    const clocks = (c.clocks || []).filter((cl) => cl.sendToGm);
+    if (clocks.length) lines.push('Clocks: ' + clocks.map((cl) => `${cl.title} ${cl.filled}/${cl.segments}`).join(' | '));
+    return lines.join('\n') || 'None';
+  }
+
+  function summaryBlockForPrompt(c) {
+    const sum = c.summary || 'Adventure just beginning.';
+    return c.scene?.trim() ? `Scene: ${c.scene.trim()}\n${sum}` : sum;
+  }
+
+  function settingBlockForPrompt(c) {
+    const area = c.setting?.area?.trim() || '';
+    const cf = c.setting?.citiesFactions?.trim() || '';
+    if (!area && !cf) return '';
+    return [area && `Area: ${area}`, cf && `Cities & Factions:\n${cf}`].filter(Boolean).join('\n');
+  }
+
+  function verbosityInstruction() {
+    const v = meta.settings.verbosity;
+    return v === 'crisp' ? 'Length: ~60-90 words.' : v === 'rich' ? 'Length: ~220-300 words.' : 'Length: ~120-180 words.';
+  }
+
+  // Always summarize Round 1 or if summary is empty; otherwise follow user's cadence (1 = every round, 2 = every odd round)
+  function shouldSummarizeRound(c, targetRound) {
+    if (targetRound <= 1 || !c.summary?.trim()) return true;
+    return Number(meta.settings.summaryCadence || 1) === 1 || (targetRound % 2 === 1);
+  }
+
+  function buildTurnMessages(c, playerText, isOoc = false, includeSummaryTag = true) {
+    const sumBlock = summaryBlockForPrompt(c);
+    const ledBlock = compactLedgerForPrompt(c);
+    const setBlock = settingBlockForPrompt(c);
+    const setSection = setBlock ? `\nSETTING (LOCKED):\n${setBlock}` : '';
+
+    if (isOoc) {
+      return [
+        {
+          role: 'system',
+          content: `AI GM answering an OOC question concisely. Do NOT advance story or emit tags.\nTONE: ${c.tone || 'Heroic Fantasy'}\nRULES: ${c.ruleset}${setSection}\nPLOT: ${c.overarchingPlot}\nSUMMARY:\n${sumBlock}\nLEDGER:\n${ledBlock}`
+        },
+        { role: 'user', content: `[OOC] ${playerText}` }
+      ];
+    }
+
+    const summarySpec = includeSummaryTag
+      ? `\n===SUMMARY===\nScene: <Location · Time · Mood>\n<Updated rolling summary <=150 words; omit facts already in PLOT or SETTING>`
+      : '';
+
+    const sys = [
+      `Solo TTRPG AI GM. ${verbosityInstruction()} Never decide for the PC; end with an actionable situation.`,
+      `STRICT OUTPUT TAGS:\n===NARRATIVE===\n<In-world GM prose>${summarySpec}\n===LEDGER_PATCH===\n<NONE if unchanged; else compact JSON delta: {"pc":{"hp":"","status":"","stats":"","notes":""},"items_add":[],"items_remove":[],"npcs":[{"name":"","role":"","relation":"","notes":""}]}>`,
+      `TONE: ${c.tone || 'Heroic Fantasy'}\nRULES (LOCKED):\n${c.ruleset}${setSection}\nPLOT (LOCKED):\n${c.overarchingPlot}`,
+      `SUMMARY:\n${sumBlock}\nLEDGER:\n${ledBlock}`
+    ].join('\n\n');
+
+    const last4 = [];
+    for (let i = c.chatLog.length - 1; i >= 0 && last4.length < 4; i--) {
+      const m = c.chatLog[i];
+      if (!m.ooc && (m.role === 'user' || m.role === 'assistant')) {
+        last4.unshift({ role: m.role, content: m.text });
+      }
+    }
+    return [{ role: 'system', content: sys }, ...last4, { role: 'user', content: playerText }];
+  }
+
+  function recomputePromptOverhead() {
+    const c = getActive();
+    const cleanupBtn = $('btnQuickCleanup');
+    if (!c) {
+      cachedPromptOverheadChars = 0;
+      $('tokenPill').textContent = '~0 tok';
+      $('summaryTokBadge').textContent = '~0 tok';
+      $('worldTokBadge').textContent = '~0 tok';
+      cleanupBtn.classList.remove('cleanup-pulse');
+      return;
+    }
+    const sumBlock = summaryBlockForPrompt(c);
+    const ledBlock = compactLedgerForPrompt(c);
+    const setBlock = settingBlockForPrompt(c);
+    const willSum = shouldSummarizeRound(c, c.round + 1);
+    const baseMsgs = buildTurnMessages(c, '', oocMode, willSum);
+    cachedPromptOverheadChars = baseMsgs.reduce((acc, m) => acc + m.content.length, 0);
+
+    const stateTokens = estimateTokens(sumBlock + '\n' + ledBlock);
+    $('summaryTokBadge').textContent = `~${estimateTokens(sumBlock)} tok`;
+    $('worldTokBadge').textContent = `~${estimateTokens(setBlock)} tok`;
+    cleanupBtn.classList.toggle('cleanup-pulse', stateTokens > 450);
+    cleanupBtn.title = stateTokens > 450
+      ? `Summary + Ledger is ~${stateTokens} tokens. Click to compress!`
+      : `Deduplicate & compress Summary + Ledger (~${stateTokens} tok)`;
+    refreshLiveTokenPill();
+  }
+
+  function refreshLiveTokenPill() {
+    const c = getActive();
+    if (!c) return;
+    const draftLen = ($('actionInput').value || 'Action...').length;
+    $('tokenPill').textContent = `~${Math.ceil((cachedPromptOverheadChars + draftLen) / 4)} tok`;
+  }
+
+  // --- OPENROUTER STREAMING CLIENT ---
+  async function fetchOpenRouter({ messages, stream = false, onChunk = null, maxTokens = 2400 }) {
+    const apiKey = (meta.settings.apiKey || '').trim();
+    if (!apiKey) {
+      openSettingsModal();
+      throw new Error('Please enter your OpenRouter API key in Settings first.');
+    }
+
+    const primary = resolveModelForRequest();
+    const fallback = getFallbackModel();
+
+    const attempt = async (modelId) => {
+      if (meta.settings.freeOnlyMode && !isModelFree(modelId)) modelId = fallback;
+      abortController = new AbortController();
+
+      const res = await fetch(OPENROUTER_CHAT_URL, {
+        method: 'POST',
+        signal: abortController.signal,
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+          'HTTP-Referer': location.href,
+          'X-Title': 'Solo Chronicle TTRPG'
+        },
+        body: JSON.stringify({ model: modelId, messages, stream, max_tokens: maxTokens, temperature: 0.78 })
+      });
+
+      if (!res.ok) {
+        let errMsg = `HTTP ${res.status}`;
+        try { errMsg = (await res.json())?.error?.message || errMsg; } catch {}
+        throw new Error(errMsg);
+      }
+
+      if (!stream) {
+        const data = await res.json();
+        const rawText = data?.choices?.[0]?.message?.content || '';
+        const clean = stripReasoning(rawText);
+        if (!clean) throw new Error('Model returned an empty response (reasoning limit or provider glitch).');
+        return { text: clean, usage: data?.usage || null, modelUsed: data?.model || modelId };
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '', fullText = '', usage = null, modelUsed = modelId;
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() || '';
+        for (const line of lines) {
+          const t = line.trim();
+          if (!t.startsWith('data:')) continue;
+          const payload = t.slice(5).trim();
+          if (payload === '[DONE]') continue;
+          try {
+            const parsed = JSON.parse(payload);
+            if (parsed.model) modelUsed = parsed.model;
+            if (parsed.usage) usage = parsed.usage;
+            const delta = parsed?.choices?.[0]?.delta?.content;
+            if (delta) {
+              fullText += delta;
+              if (onChunk) onChunk(fullText);
+            }
+          } catch {}
+        }
+      }
+      const clean = stripReasoning(fullText);
+      if (!clean) throw new Error('Model stream ended with empty visible content.');
+      return { text: clean, usage, modelUsed };
+    };
+
+    try {
+      return await attempt(primary);
+    } catch (err) {
+      if (err.name === 'AbortError') throw err;
+      // Retry with fallback model (or retry openrouter/free once to route to a healthy free backend)
+      const retryModel = primary !== fallback ? fallback : (primary === 'openrouter/free' ? 'openrouter/free' : null);
+      if (retryModel) {
+        toast(`Retrying via ${retryModel} (${err.message})...`, 'warn');
+        const res = await attempt(retryModel);
+        res.fellBack = primary !== retryModel;
+        return res;
+      }
+      throw err;
+    } finally {
+      abortController = null;
+    }
+  }
+
+  // --- RESPONSE PARSING & LEDGER DELTA MERGE ---
+  function extractSceneAndSummary(rawSum) {
+    if (!rawSum) return { scene: null, summary: null };
+    const lines = rawSum.trim().split(/\r?\n/);
+    const scene = (lines.length && /^Scene\s*:/i.test(lines[0].trim()))
+      ? lines.shift().replace(/^Scene\s*:\s*/i, '').trim()
+      : null;
+    return { scene, summary: lines.join('\n').trim() };
+  }
+
+  function parseStructuredResponse(raw) {
+    const text = stripReasoning(raw);
+    const narMatch = text.match(/===NARRATIVE===([\s\S]*?)(?:===SUMMARY===|===LEDGER_PATCH===|$)/i);
+    const sumMatch = text.match(/===SUMMARY===([\s\S]*?)(?:===LEDGER_PATCH===|$)/i);
+    const ledMatch = text.match(/===LEDGER_PATCH===([\s\S]*?)$/i);
+
+    const narrative = (narMatch ? narMatch[1] : text.split(/===SUMMARY===|===LEDGER_PATCH===/i)[0]).trim();
+    const { scene, summary } = extractSceneAndSummary(sumMatch ? sumMatch[1] : null);
+    const ledgerPatch = ledMatch ? extractJsonObject(ledMatch[1]) : null;
+    return { narrative, scene, summary, ledgerPatch };
+  }
+
+  function applyLedgerPatch(c, patch) {
+    if (!patch || typeof patch !== 'object') return false;
+    let changed = false;
+
+    if (patch.pc && typeof patch.pc === 'object') {
+      for (const k of ['name', 'concept', 'hp', 'stats', 'status', 'notes']) {
+        if (patch.pc[k] !== undefined && patch.pc[k] !== null && patch.pc[k] !== '') {
+          c.ledger.pc[k] = String(patch.pc[k]);
+          changed = true;
+        }
+      }
+    }
+    if (Array.isArray(patch.items_add)) {
+      for (const item of patch.items_add) {
+        const clean = String(item || '').trim();
+        if (clean) { c.ledger.items.push(clean); changed = true; }
+      }
+    }
+    if (Array.isArray(patch.items_remove)) {
+      for (const rem of patch.items_remove) {
+        const target = String(rem || '').trim().toLowerCase();
+        const idx = target ? c.ledger.items.findIndex((x) => x.toLowerCase().includes(target)) : -1;
+        if (idx !== -1) { c.ledger.items.splice(idx, 1); changed = true; }
+      }
+    }
+    if (Array.isArray(patch.npcs)) {
+      for (const n of patch.npcs) {
+        if (!n?.name) continue;
+        const idx = c.ledger.npcs.findIndex((x) => x.name.toLowerCase() === n.name.toLowerCase());
+        if (idx !== -1) {
+          const cur = c.ledger.npcs[idx];
+          c.ledger.npcs[idx] = {
+            ...cur,
+            role: n.role || cur.role,
+            relation: n.relation || n.rel || cur.relation,
+            notes: n.notes || n.note || cur.notes
+          };
+        } else {
+          c.ledger.npcs.push({
+            name: String(n.name),
+            role: String(n.role || ''),
+            relation: String(n.relation || n.rel || 'Neutral'),
+            notes: String(n.notes || n.note || ''),
+            avatar: ''
+          });
+        }
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
+  // --- SAVES, ROLLBACK & REGENERATE ---
+  const makeSnapshot = (c, lastUserAction = '') => ({
+    round: c.round,
+    savedAt: new Date().toISOString(),
+    scene: c.scene || '',
+    summary: c.summary,
+    ledger: clone(c.ledger),
+    chatLogLength: c.chatLog.length,
+    lastUserAction
+  });
+
+  function pushRollingSave(c, lastUserAction = '') {
+    c.rollingSaves = c.rollingSaves || [];
+    c.rollingSaves.unshift(makeSnapshot(c, lastUserAction));
+    if (c.rollingSaves.length > 3) c.rollingSaves.length = 3;
+  }
+
+  function pinManualSave() {
+    const c = getActive();
+    if (!c) return;
+    c.manualSave = makeSnapshot(c);
+    saveActiveNow(false);
+    renderSaves();
+    toast(`Pinned Manual Save at Round ${c.round}`, 'ok');
+  }
+
+  function restoreSnapshot(snap, restoreInput = false) {
+    const c = getActive();
+    if (!c || !snap) return;
+    c.round = snap.round;
+    c.scene = snap.scene || '';
+    c.summary = snap.summary;
+    c.ledger = clone(snap.ledger);
+    const trimmed = typeof snap.chatLogLength === 'number';
+    if (trimmed) c.chatLog = c.chatLog.slice(0, snap.chatLogLength);
+    c.updatedAt = new Date().toISOString();
+    if (restoreInput && snap.lastUserAction) {
+      $('actionInput').value = snap.lastUserAction;
+      autoResizeComposer();
+    }
+    saveActiveNow(trimmed);
+    renderAll();
+  }
+
+  function rollbackOneRound() {
+    const c = getActive();
+    if (!c?.rollingSaves?.length) return toast('No previous round to roll back to.', 'warn');
+    restoreSnapshot(c.rollingSaves.shift(), true);
+    toast(`Rolled back to Round ${c.round}. Last action restored to input.`, 'ok');
+  }
+
+  function regenerateLastTurn() {
+    const c = getActive();
+    if (isStreaming || !c?.rollingSaves?.length) return toast('Nothing to regenerate.', 'warn');
+    const snap = c.rollingSaves.shift();
+    restoreSnapshot(snap, false);
+    if (snap.lastUserAction) {
+      toast('🔄 Regenerating last GM response...', 'info');
+      sendTurn(snap.lastUserAction);
+    }
+  }
+
+  const continueLastTurn = () => {
+    if (!isStreaming) sendTurn('[Continue scene seamlessly without repeating prior lines]');
+  };
+
+  // --- TURN EXECUTION (WITH rAF STREAMING & OPTIONAL SUMMARY CADENCE) ---
+  async function sendTurn(customPrompt = null) {
+    const c = getActive();
+    if (!c) return openSetupModal();
+    if (isStreaming) return abortController?.abort();
+
+    const input = $('actionInput');
+    const text = (customPrompt !== null ? customPrompt : input.value).trim();
+    if (!text) return;
+
+    const isOoc = oocMode && customPrompt === null;
+    if (customPrompt === null) {
+      input.value = '';
+      autoResizeComposer();
+    }
+
+    const historySnapshot = c.chatLog.slice();
+    if (!isOoc) pushRollingSave(c, text);
+
+    const nextRound = isOoc ? c.round : c.round + 1;
+    const includeSummaryTag = !isOoc && shouldSummarizeRound(c, nextRound);
+
+    c.chatLog.push({ round: nextRound, role: 'user', text, ooc: isOoc });
+    const placeholderIdx = c.chatLog.length;
+    c.chatLog.push({ round: nextRound, role: 'assistant', text: '...', ooc: isOoc, streaming: true });
+    renderChat();
+
+    const chatBox = $('chatLog');
+    const streamBodyEl = chatBox.querySelector('[data-streaming="true"] .msg-body');
+    let rafId = 0;
+
+    isStreaming = true;
+    const sendBtn = $('btnSend');
+    sendBtn.textContent = 'Stop';
+    sendBtn.classList.replace('btn-accent', 'btn-danger');
+
+    try {
+      const msgs = buildTurnMessages({ ...c, chatLog: historySnapshot }, text, isOoc, includeSummaryTag);
+      const promptEstTokens = estimateTokens(msgs.map((m) => m.content).join('\n'));
+
+      const res = await fetchOpenRouter({
+        messages: msgs,
+        stream: true,
+        maxTokens: 2400,
+        onChunk: (fullRaw) => {
+          const stripped = stripReasoning(fullRaw);
+          const liveNar = !stripped
+            ? '*Thinking...*'
+            : isOoc
+              ? stripped
+              : stripped.replace(/^[\s\S]*?===NARRATIVE===\s*/i, '').split(/===SUMMARY===|===LEDGER_PATCH===/i)[0];
+          c.chatLog[placeholderIdx].text = liveNar.trim() || '*Thinking...*';
+          if (streamBodyEl && !rafId) {
+            rafId = requestAnimationFrame(() => {
+              rafId = 0;
+              streamBodyEl.innerHTML = formatNarrative(c.chatLog[placeholderIdx]?.text || '');
+              chatBox.scrollTop = chatBox.scrollHeight;
+            });
+          }
+        }
+      });
+
+      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+
+      if (isOoc) {
+        c.chatLog[placeholderIdx] = { round: c.round, role: 'assistant', text: res.text.trim(), ooc: true, modelUsed: res.modelUsed };
+      } else {
+        const parsed = parseStructuredResponse(res.text);
+        c.round = nextRound;
+        c.chatLog[placeholderIdx] = {
+          round: nextRound,
+          role: 'assistant',
+          text: parsed.narrative || res.text.trim(),
+          ooc: false,
+          modelUsed: res.modelUsed,
+          fellBack: !!res.fellBack,
+          summarySkipped: !includeSummaryTag && !parsed.summary
+        };
+        if (parsed.scene !== null) c.scene = parsed.scene;
+        if (parsed.summary) c.summary = parsed.summary;
+        if (applyLedgerPatch(c, parsed.ledgerPatch)) {
+          c.chatLog[placeholderIdx].ledgerUpdated = true;
+          toast('Ledger updated', 'ok');
+        }
+      }
+
+      const pTok = res.usage?.prompt_tokens || promptEstTokens;
+      const cTok = res.usage?.completion_tokens || estimateTokens(res.text);
+      c.stats.lastPromptTokens = pTok;
+      c.stats.lastCompletionTokens = cTok;
+      c.stats.totalTokens = (c.stats.totalTokens || 0) + (res.usage?.total_tokens || (pTok + cTok));
+      c.updatedAt = new Date().toISOString();
+      saveActiveNow(true);
+    } catch (err) {
+      if (rafId) cancelAnimationFrame(rafId);
+      c.chatLog.splice(placeholderIdx - 1, 2);
+      if (!isOoc && c.rollingSaves.length) c.rollingSaves.shift();
+      if (customPrompt === null) { input.value = text; autoResizeComposer(); }
+      toast(err.name === 'AbortError' ? 'Generation stopped.' : `Error: ${err.message}`, err.name === 'AbortError' ? 'warn' : 'err');
+    } finally {
+      isStreaming = false;
+      sendBtn.textContent = 'Send';
+      sendBtn.classList.replace('btn-danger', 'btn-accent');
+      renderAll();
+    }
+  }
+
+  // --- CLEANUP & COMPRESS ---
+  function localDedupeLedger(c) {
+    const counts = new Map();
+    for (const raw of (c.ledger.items || [])) {
+      const m = raw.trim().match(/^(.+?)(?:\s*\(x(\d+)\))?$/i);
+      if (!m) continue;
+      const base = m[1].trim(), qty = m[2] ? parseInt(m[2], 10) : 1, key = base.toLowerCase();
+      if (!counts.has(key)) counts.set(key, { base, qty });
+      else counts.get(key).qty += qty;
+    }
+    c.ledger.items = Array.from(counts.values(), ({ base, qty }) => (qty > 1 ? `${base} (x${qty})` : base));
+
+    const npcMap = new Map();
+    for (const n of (c.ledger.npcs || [])) {
+      const key = (n.name || '').trim().toLowerCase();
+      if (!key) continue;
+      const prev = npcMap.get(key);
+      npcMap.set(key, prev ? {
+        name: prev.name,
+        role: n.role || prev.role,
+        relation: n.relation || prev.relation,
+        notes: [prev.notes, n.notes].filter(Boolean).join('; '),
+        avatar: prev.avatar || n.avatar || ''
+      } : { ...n });
+    }
+    c.ledger.npcs = Array.from(npcMap.values());
+  }
+
+  async function runCleanup() {
+    const c = getActive();
+    if (!c || isStreaming) return;
+
+    const beforeTok = estimateTokens(summaryBlockForPrompt(c) + '\n' + compactLedgerForPrompt(c));
+    pushRollingSave(c, '');
+    localDedupeLedger(c);
+
+    if (!(meta.settings.apiKey || '').trim()) {
+      const afterLocal = estimateTokens(summaryBlockForPrompt(c) + '\n' + compactLedgerForPrompt(c));
+      saveActiveNow(false);
+      renderAll();
+      return toast(`Local dedupe done (~${beforeTok} → ~${afterLocal} tok). Add API key for AI compression.`, 'ok');
+    }
+
+    toast('🧹 Cleaning & compressing Summary + Ledger...', 'info');
+    $('btnQuickCleanup').disabled = $('btnCleanupSummary').disabled = true;
+
+    try {
+      const res = await fetchOpenRouter({
+        stream: false,
+        maxTokens: 2400,
+        messages: [
+          {
+            role: 'system',
+            content: `Compress TTRPG Summary and Ledger without losing active quests, HP/status, key items, or NPC relations. Strip facts already in LOCKED PLOT or LOCKED SETTING.\nReturn STRICTLY:\n===SUMMARY===\nScene: <Location · Time · Mood>\n<Summary <=120 words>\n===LEDGER_JSON===\n{"pc":{"name":"","concept":"","hp":"","stats":"","status":"","notes":""},"items":[],"npcs":[{"name":"","role":"","relation":"","notes":""}]}`
+          },
+          {
+            role: 'user',
+            content: `LOCKED PLOT:\n${c.overarchingPlot}\n\nLOCKED SETTING:\n${settingBlockForPrompt(c) || 'None'}\n\nSUMMARY:\n${summaryBlockForPrompt(c)}\n\nLEDGER:\n${JSON.stringify(c.ledger)}`
+          }
+        ]
+      });
+
+      const sumM = res.text.match(/===SUMMARY===([\s\S]*?)(?:===LEDGER_JSON===|$)/i);
+      const ledM = res.text.match(/===LEDGER_JSON===([\s\S]*?)$/i);
+      if (sumM?.[1]?.trim()) {
+        const p = extractSceneAndSummary(sumM[1]);
+        if (p.scene !== null) c.scene = p.scene;
+        if (p.summary) c.summary = p.summary;
+      }
+      const cleaned = ledM ? extractJsonObject(ledM[1]) : null;
+      if (cleaned) {
+        if (cleaned.pc) c.ledger.pc = { ...c.ledger.pc, ...cleaned.pc };
+        if (Array.isArray(cleaned.items)) c.ledger.items = cleaned.items;
+        if (Array.isArray(cleaned.npcs)) {
+          const oldAvatars = new Map((c.ledger.npcs || []).map((n) => [n.name.toLowerCase(), n.avatar || '']));
+          c.ledger.npcs = cleaned.npcs.map((n) => ({
+            name: n.name || '',
+            role: n.role || '',
+            relation: n.relation || 'Neutral',
+            notes: n.notes || '',
+            avatar: oldAvatars.get((n.name || '').toLowerCase()) || ''
+          }));
+        }
+      }
+      localDedupeLedger(c);
+      const afterTok = estimateTokens(summaryBlockForPrompt(c) + '\n' + compactLedgerForPrompt(c));
+      const pct = beforeTok > 0 ? Math.max(0, Math.round(((beforeTok - afterTok) / beforeTok) * 100)) : 0;
+      saveActiveNow(false);
+      renderAll();
+      toast(`🧹 Cleaned! ~${beforeTok} → ~${afterTok} tok (-${pct}%). Backup saved.`, 'ok');
+    } catch (err) {
+      toast(`Cleanup failed: ${err.message}`, 'err');
+    } finally {
+      $('btnQuickCleanup').disabled = $('btnCleanupSummary').disabled = false;
+    }
+  }
+
+  // --- AI SETUP & MODELS ---
+  function parseSetupResponse(raw) {
+    const text = stripReasoning(raw).replace(/```[\w]*\n?/g, '').trim();
+    const ALL_KEYS = 'TITLE|PLOT|SETTING_AREA|SETTING_FACTIONS|PC_NAME|PC_AVATAR|PC_CONCEPT|PC_HP|PC_STATS|ITEMS|NPCS';
+    const getField = (key) => {
+      const m = text.match(new RegExp(`^[\\s#*>-]*${key}\\s*:\\s*(.+)$`, 'im'));
+      return m ? m[1].replace(/^\*+|\*+$/g, '').trim() : '';
+    };
+    const getBlock = (key) => {
+      const m = text.match(new RegExp(`^[\\s#*>-]*${key}\\s*:\\s*([\\s\\S]*?)(?=^[\\s#*>-]*(?:${ALL_KEYS})\\s*:|$)`, 'im'));
+      return m ? m[1].replace(/^\*+|\*+$/g, '').trim() : '';
+    };
+
+    const title = getField('TITLE');
+    const plot = getBlock('PLOT');
+
+    if (title || plot) {
+      const npcRaw = getBlock('NPCS');
+      const npcLines = npcRaw
+        ? npcRaw.split(/\r?\n/).map((l) => l.replace(/^[\s*>-]+/, '').trim()).filter((l) => l && l.includes('|'))
+        : [];
+      return {
+        title,
+        plot,
+        settingArea: getBlock('SETTING_AREA'),
+        settingFactions: getBlock('SETTING_FACTIONS'),
+        pc: {
+          name: getField('PC_NAME'),
+          avatar: getField('PC_AVATAR'),
+          concept: getField('PC_CONCEPT'),
+          hp: getField('PC_HP') || '20/20',
+          stats: getField('PC_STATS'),
+          itemsStr: getField('ITEMS')
+        },
+        npcText: npcLines.join('\n')
+      };
+    }
+
+    // Fallback if model returned JSON despite plain-tag prompt
+    const j = extractJsonObject(text);
+    if (j) {
+      return {
+        title: j.title || '',
+        plot: j.plot || '',
+        settingArea: j.setting?.area || j.settingArea || '',
+        settingFactions: j.setting?.citiesFactions || j.settingFactions || '',
+        pc: {
+          name: j.pc?.name || '',
+          avatar: j.pc?.avatar || '',
+          concept: j.pc?.concept || '',
+          hp: j.pc?.hp || '20/20',
+          stats: j.pc?.stats || '',
+          itemsStr: Array.isArray(j.pc?.items) ? j.pc.items.join(', ') : (j.pc?.items || '')
+        },
+        npcText: Array.isArray(j.npcs)
+          ? j.npcs.map((n) => `${n.name} | ${n.role || ''} | ${n.relation || 'Neutral'} | ${n.notes || ''}`).join('\n')
+          : ''
+      };
+    }
+    return null;
+  }
+
+  async function generateSetupDraft() {
+    const idea = $('setupAiPrompt').value.trim() || 'Dark fantasy dungeon crawl with a mysterious artifact';
+    const tone = $('setupTone').value === 'Custom' ? ($('setupToneCustom').value.trim() || 'Adventure') : $('setupTone').value;
+    const btn = $('btnAiGenerateSetup');
+    btn.disabled = true;
+    btn.textContent = 'Generating...';
+    try {
+      const res = await fetchOpenRouter({
+        stream: false,
+        maxTokens: 2400,
+        messages: [
+          {
+            role: 'system',
+            content: `Create a compact solo TTRPG campaign starter using ONLY these exact plain-text labels (no JSON, no extra commentary):
+TITLE: <Evocative campaign title>
+PLOT: <2-3 sentence overarching plot & central hook>
+SETTING_AREA: <1-2 sentences describing the general region, geography, and vibe>
+SETTING_FACTIONS:
+Cities: <2-3 key cities/settlements with brief tags>
+Factions: <2-3 key factions/guilds and their goals>
+PC_NAME: <Character name>
+PC_AVATAR: <1 emoji>
+PC_CONCEPT: <Lvl 1 class or archetype>
+PC_HP: <e.g. 20/20>
+PC_STATS: <Compact stats matching ruleset>
+ITEMS: <Comma-separated starting gear>
+NPCS:
+<Name | Role | Relation | Short hook>
+<Name | Role | Relation | Short hook>`
+          },
+          { role: 'user', content: `Theme: ${idea}\nTone: ${tone}\nRuleset: ${$('setupRules').value.trim()}` }
+        ]
+      });
+      const data = parseSetupResponse(res.text);
+      if (!data) throw new Error('Could not parse model output. Try clicking Generate Draft again.');
+      if (data.title) $('setupTitle').value = data.title;
+      if (data.plot) $('setupPlot').value = data.plot;
+      if (data.settingArea) $('setupSettingArea').value = data.settingArea;
+      if (data.settingFactions) $('setupSettingFactions').value = data.settingFactions;
+      if (data.pc) {
+        if (data.pc.name) $('setupPcName').value = data.pc.name;
+        if (data.pc.avatar) $('setupPcAvatar').value = Array.from(data.pc.avatar)[0] || '';
+        if (data.pc.concept) $('setupPcConcept').value = data.pc.concept;
+        $('setupPcHp').value = data.pc.hp || '20/20';
+        if (data.pc.stats) $('setupPcStats').value = data.pc.stats;
+        if (data.pc.itemsStr) $('setupPcItems').value = data.pc.itemsStr;
+      }
+      if (data.npcText) $('setupNpcs').value = data.npcText;
+      toast('Draft generated! Review & click Lock & Start.', 'ok');
+    } catch (err) {
+      toast(`Setup generation failed: ${err.message}`, 'err');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Generate Draft';
+    }
+  }
+
+  async function refreshOpenRouterModels(silent = false) {
+    const btn = $('btnRefreshModels');
+    if (btn) btn.disabled = true;
+    try {
+      const res = await fetch(OPENROUTER_MODELS_URL);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      const list = (json.data || []).map((m) => {
+        const p = m.pricing || {};
+        const isFree = m.id === 'openrouter/free' || m.id.endsWith(':free') || ((p.prompt === '0' || p.prompt === 0) && (p.completion === '0' || p.completion === 0));
+        return { id: m.id, name: m.name || m.id, isFree };
+      });
+      if (!list.some((m) => m.id === 'openrouter/free')) list.unshift(DEFAULT_FREE_MODELS[0]);
+      list.sort((a, b) => (a.id === 'openrouter/free' ? -1 : b.id === 'openrouter/free' ? 1 : a.isFree !== b.isFree ? (a.isFree ? -1 : 1) : a.name.localeCompare(b.name)));
+      setModelsList(list);
+      localStorage.setItem(MODELS_CACHE_KEY, JSON.stringify({ fetchedAt: Date.now(), models: list }));
+      populateModelSelects();
+      if (!silent) toast(`Loaded ${list.length} OpenRouter models.`, 'ok');
+    } catch (err) {
+      if (!silent) toast(`Could not fetch models (${err.message}). Using defaults.`, 'warn');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  function populateModelSelects() {
+    const freeOnly = $('setFreeOnly').checked;
+    const filter = ($('modelFilter').value || '').trim().toLowerCase();
+    const primarySel = $('setPrimaryModel'), fallbackSel = $('setFallbackModel');
+    const curPrimary = primarySel.value || meta.settings.primaryModel;
+    const curFallback = fallbackSel.value || meta.settings.fallbackFreeModel;
+
+    const freeOpts = [], primOpts = [];
+    for (const m of availableModels) {
+      const optHtml = `<option value="${esc(m.id)}">${m.isFree ? '[FREE] ' : '[PAID] '}${esc(m.name)} (${esc(m.id)})</option>`;
+      if (m.isFree) freeOpts.push(optHtml);
+      if ((!freeOnly || m.isFree) && (!filter || m.id.toLowerCase().includes(filter) || m.name.toLowerCase().includes(filter))) {
+        primOpts.push(optHtml);
+      }
+    }
+    const defOpt = `<option value="openrouter/free">[FREE] OpenRouter Free Router</option>`;
+    primarySel.innerHTML = primOpts.join('') || defOpt;
+    fallbackSel.innerHTML = freeOpts.join('') || defOpt;
+    primarySel.value = Array.from(primarySel.options).some((o) => o.value === curPrimary) ? curPrimary : 'openrouter/free';
+    fallbackSel.value = freeModelSet.has(curFallback) ? curFallback : 'openrouter/free';
+  }
+
+  // --- WAKE LOCK, DICE & WEB SPEECH ---
+  let wakeLock = null, wakeMode = 0, wakeEndTime = null, wakeInterval = null;
+
+  async function acquireWakeLock() {
+    if (!('wakeLock' in navigator)) return toast('Screen Wake Lock not supported in this browser.', 'warn'), false;
+    try {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+      return true;
+    } catch (e) {
+      toast('Could not enable No Sleep: ' + e.message, 'warn');
+      return false;
+    }
+  }
+
+  async function setWakeTimer(minutes) {
+    wakeMode = minutes;
+    clearInterval(wakeInterval);
+    wakeInterval = wakeEndTime = null;
+
+    if (minutes === 0) {
+      try { await wakeLock?.release(); } catch {}
+      wakeLock = null;
+      updateWakeUi();
+      return toast('No Sleep turned off.');
+    }
+    if (!(await acquireWakeLock())) { wakeMode = 0; return updateWakeUi(); }
+
+    if (minutes > 0) {
+      wakeEndTime = Date.now() + minutes * 60000;
+      wakeInterval = setInterval(() => (Date.now() >= wakeEndTime ? setWakeTimer(0) : updateWakeUi()), 15000);
+      toast(`No Sleep active for ${minutes} min`, 'ok');
+    } else {
+      toast('No Sleep active (Always On)', 'ok');
+    }
+    updateWakeUi();
+  }
+
+  function updateWakeUi() {
+    const btn = $('btnWake'), lbl = $('wakeLabel'), st = $('wakeStatusText');
+    btn.classList.toggle('wake-active', wakeMode !== 0);
+    if (wakeMode === 0) { lbl.textContent = 'No Sleep'; st.textContent = 'Screen sleep is normal.'; }
+    else if (wakeMode === -1) { lbl.textContent = 'Awake ∞'; st.textContent = 'Screen kept awake indefinitely.'; }
+    else {
+      const rem = Math.max(1, Math.ceil((wakeEndTime - Date.now()) / 60000));
+      lbl.textContent = `Awake ${rem}m`;
+      st.textContent = `Screen kept awake (~${rem} min left).`;
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') saveActiveHeaderDebounced.flush();
+    else if (wakeMode !== 0 && (!wakeEndTime || Date.now() < wakeEndTime)) acquireWakeLock();
+  });
+
+  const diceBuf = new Uint32Array(20);
+  function rollDice(sides) {
+    const count = Math.min(20, Math.max(1, parseInt($('diceCount').value, 10) || 1));
+    const mod = parseInt($('diceMod').value, 10) || 0;
+    crypto.getRandomValues(diceBuf.subarray(0, count));
+    const rolls = Array.from(diceBuf.subarray(0, count), (v) => (v % sides) + 1);
+    const sum = rolls.reduce((a, b) => a + b, 0) + mod;
+    const modStr = mod > 0 ? `+${mod}` : mod < 0 ? `${mod}` : '';
+    const snippet = `[Roll: ${count}d${sides}${modStr} = ${sum}${count > 1 ? ` (${rolls.join('+')}${modStr})` : ''}]`;
+    const input = $('actionInput');
+    input.value = input.value ? `${input.value.trim()} ${snippet} ` : `${snippet} `;
+    input.focus();
+    autoResizeComposer();
+    refreshLiveTokenPill();
+    toast(snippet, 'ok');
+  }
+
+  let speechRec = null, isListening = false, speakingMsgIdx = null;
+
+  function toggleVoiceInput() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return toast('Voice dictation is not supported in this browser.', 'warn');
+    if (isListening && speechRec) return speechRec.stop();
+    try {
+      speechRec = new SR();
+      speechRec.lang = navigator.language || 'en-US';
+      speechRec.onstart = () => { isListening = true; $('btnMic').classList.add('mic-listening'); toast('🎤 Listening...', 'info'); };
+      speechRec.onresult = (e) => {
+        const t = Array.from(e.results, (r) => r[0].transcript).join(' ').trim();
+        if (t) {
+          const inp = $('actionInput');
+          inp.value = inp.value ? `${inp.value.trim()} ${t}` : t;
+          autoResizeComposer();
+          refreshLiveTokenPill();
+        }
+      };
+      speechRec.onerror = (e) => { if (e.error !== 'aborted') toast(`Mic error: ${e.error}`, 'warn'); };
+      speechRec.onend = () => { isListening = false; $('btnMic').classList.remove('mic-listening'); };
+      speechRec.start();
+    } catch (e) {
+      isListening = false;
+      $('btnMic').classList.remove('mic-listening');
+      toast('Could not start voice input: ' + e.message, 'warn');
+    }
+  }
+
+  function updateTtsButtonsInPlace() {
+    $('chatLog').querySelectorAll('[data-tts-idx]').forEach((b) => {
+      b.textContent = (+b.dataset.ttsIdx === speakingMsgIdx) ? '⏹ Stop Audio' : '🔊 Read';
+    });
+  }
+
+  function toggleReadAloud(msgIdx, text) {
+    if (!('speechSynthesis' in window)) return toast('Read-aloud (TTS) not supported in this browser.', 'warn');
+    const wasSame = speakingMsgIdx === msgIdx && window.speechSynthesis.speaking;
+    window.speechSynthesis.cancel();
+    speakingMsgIdx = null;
+    if (wasSame) return updateTtsButtonsInPlace();
+
+    const clean = (text || '').replace(/\[Roll:[^\]]+\]/g, '').replace(/[*_`>#]/g, '').trim();
+    if (!clean) return;
+    const utt = new SpeechSynthesisUtterance(clean);
+    utt.onend = utt.onerror = () => { speakingMsgIdx = null; updateTtsButtonsInPlace(); };
+    speakingMsgIdx = msgIdx;
+    window.speechSynthesis.speak(utt);
+    updateTtsButtonsInPlace();
+  }
+
+  // --- UI RENDERERS (WITH WINDOWED CHAT VIRTUALIZATION) ---
+  function renderHeader() {
+    const c = getActive();
+    $('headerTitle').textContent = c ? c.title : 'Solo Chronicle';
+    $('headerRound').textContent = c ? `Round ${c.round}` : 'No Campaign';
+    $('headerTone').textContent = c?.tone ? `· ${c.tone}` : '';
+    const av = c?.ledger?.pc?.avatar?.trim();
+    $('brandAvatar').textContent = c ? (av || getInitials(c.ledger?.pc?.name || c.title)) : '20';
+
+    const hasScene = !!(c?.scene?.trim());
+    $('sceneBanner').classList.toggle('visible', hasScene);
+    if (hasScene) $('sceneBannerText').textContent = c.scene.trim();
+
+    const activeModel = resolveModelForRequest();
+    const pill = $('modelPill');
+    pill.textContent = (meta.settings.freeOnlyMode ? '🛡️ FREE: ' : '') + activeModel.split('/').pop();
+    pill.className = isModelFree(activeModel) ? 'pill pill-free' : 'pill pill-accent';
+
+    $('btnRollback').disabled = !c?.rollingSaves?.length || isStreaming;
+    $('btnQuickCleanup').disabled = !c || isStreaming;
+  }
+
+  function renderChat(preserveScrollAnchor = false) {
+    const box = $('chatLog');
+    const c = getActive();
+    if (!c) {
+      box.innerHTML = `<div class="empty-state"><h2>Welcome to Solo Chronicle</h2><p>A token-efficient, single-file AI TTRPG built for iPhone, Android, and desktop using OpenRouter.</p><div class="row" style="justify-content:center;"><button class="btn-accent" data-action="new-campaign">⚔️ Start New Campaign</button><button data-action="open-settings">⚙️ Set API Key</button></div></div>`;
+      return;
+    }
+    const total = c.chatLog.length;
+    if (!total) {
+      box.innerHTML = `<div class="empty-state"><h2>${esc(c.title)}</h2><p>Your Ruleset and Overarching Plot are locked in. Ready for the opening scene?</p><button class="btn-accent" data-action="begin-scene">🎬 Begin Opening Scene</button></div>`;
+      return;
+    }
+
+    const prevHeight = box.scrollHeight, prevTop = box.scrollTop;
+
+    let lastIcGmIdx = -1;
+    for (let i = total - 1; i >= 0; i--) {
+      if (c.chatLog[i].role === 'assistant' && !c.chatLog[i].ooc) { lastIcGmIdx = i; break; }
+    }
+
+    // Windowed slice: render only the latest `chatRenderLimit` messages for instant mobile paint
+    const startIdx = Math.max(0, total - chatRenderLimit);
+    const olderHtml = startIdx > 0
+      ? `<div class="older-banner"><span>📜 Showing last ${total - startIdx} of ${total} messages (${startIdx} older archived)</span><div class="row"><button class="btn-sm" data-action="load-older">⬆ Load ${Math.min(CHAT_PAGE_SIZE, startIdx)} Older</button><button class="btn-sm" data-action="load-all-chat">Show All</button></div></div>`
+      : '';
+
+    const msgsHtml = c.chatLog.slice(startIdx).map((m, offset) => {
+      const idx = startIdx + offset;
+      const cls = m.ooc ? 'msg msg-ooc' : m.role === 'user' ? 'msg msg-user' : 'msg msg-gm';
+      const who = m.ooc ? (m.role === 'user' ? '🟣 OOC Question' : '🟣 GM (OOC)') : (m.role === 'user' ? `🎭 ${esc(c.ledger?.pc?.name || 'Player')}` : '🎲 Game Master');
+      const badges = [
+        !m.ooc ? `Round ${m.round}` : 'No state change',
+        m.summarySkipped ? '⚡ Summary deferred' : '',
+        m.ledgerUpdated ? '📋 Ledger updated' : '',
+        m.fellBack ? '🛡️ Free fallback' : ''
+      ].filter(Boolean).join(' · ');
+
+      let actions = '';
+      if (m.role === 'assistant' && !m.streaming) {
+        const isLast = idx === lastIcGmIdx && !isStreaming;
+        actions = `<div class="msg-actions"><button data-tts-idx="${idx}">${speakingMsgIdx === idx ? '⏹ Stop Audio' : '🔊 Read'}</button>${isLast && c.rollingSaves?.length ? '<button data-action="regen">🔄 Regenerate</button>' : ''}${isLast ? '<button data-action="continue">▶ Continue</button>' : ''}</div>`;
+      }
+      return `<div class="${cls}"${m.streaming ? ' data-streaming="true"' : ''}><div class="msg-meta"><strong>${who}</strong><span>${esc(badges)}</span></div><div class="msg-body">${formatNarrative(m.text)}</div>${actions}</div>`;
+    }).join('');
+
+    box.innerHTML = olderHtml + msgsHtml;
+    box.scrollTop = preserveScrollAnchor ? (box.scrollHeight - prevHeight + prevTop) : box.scrollHeight;
+  }
+
+  function renderLedger() {
+    const view = $('ledgerView'), c = getActive();
+    if (!c) { view.innerHTML = '<p class="muted">Start or load a campaign to view the Character Ledger.</p>'; return; }
+    const pc = c.ledger.pc || {}, items = c.ledger.items || [], npcs = c.ledger.npcs || [];
+
+    view.innerHTML = `
+      <div class="card">
+        <div class="row" style="align-items:flex-start; gap:12px;">
+          ${renderAvatar(pc.name || 'PC', pc.avatar)}
+          <div style="flex:1; min-width:0;">
+            <div style="font-weight:700; font-size:0.98rem;">${esc(pc.name || 'Unnamed Hero')}</div>
+            <div class="muted">${esc(pc.concept || 'No concept set')}</div>
+            <div class="row mt-8">
+              ${pc.hp ? `<span class="pill pill-accent">❤️ ${esc(pc.hp)}</span>` : ''}
+              ${pc.status ? `<span class="pill pill-warn">⚡ ${esc(pc.status)}</span>` : ''}
+            </div>
+          </div>
+        </div>
+        ${pc.stats ? `<div class="mt-8" style="font-size:0.82rem;"><strong>Stats:</strong> ${esc(pc.stats)}</div>` : ''}
+        ${pc.notes ? `<div class="muted mt-8">${esc(pc.notes)}</div>` : ''}
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">🎒 Items & Gear (${items.length})</div></div>
+        <div class="tag-list">${items.length ? items.map((it) => `<span class="tag">${esc(it)}</span>`).join('') : '<span class="muted">No gear listed.</span>'}</div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">👥 Known NPCs & Relations (${npcs.length})</div></div>
+        ${npcs.length ? npcs.map((n) => `<div class="npc-item">${renderAvatar(n.name, n.avatar, true)}<div class="npc-info"><div class="row-between"><span class="npc-name">${esc(n.name)}</span><span class="pill">${esc(n.relation || 'Neutral')}</span></div>${n.role ? `<div class="muted">${esc(n.role)}</div>` : ''}${n.notes ? `<div class="npc-notes">${esc(n.notes)}</div>` : ''}</div></div>`).join('') : '<span class="muted">No known NPCs yet.</span>'}
+      </div>`;
+  }
+
+  function renderClockSvg(segments, filled) {
+    const cx = 26, cy = 26, r = 22;
+    let paths = '';
+    for (let i = 0; i < segments; i++) {
+      const a0 = (i / segments) * Math.PI * 2 - Math.PI / 2, a1 = ((i + 1) / segments) * Math.PI * 2 - Math.PI / 2;
+      paths += `<path d="M${cx},${cy} L${(cx + r * Math.cos(a0)).toFixed(1)},${(cy + r * Math.sin(a0)).toFixed(1)} A${r},${r} 0 ${(a1 - a0) > Math.PI ? 1 : 0},1 ${(cx + r * Math.cos(a1)).toFixed(1)},${(cy + r * Math.sin(a1)).toFixed(1)} Z" fill="${i < filled ? 'var(--accent)' : 'var(--bg-card)'}" stroke="var(--border-strong)" stroke-width="1.3"/>`;
+    }
+    return `<svg class="clock-svg" viewBox="0 0 52 52">${paths}</svg>`;
+  }
+
+  function renderClocks() {
+    const list = $('clocksList'), c = getActive();
+    if (!c?.clocks?.length) { list.innerHTML = '<p class="muted">No progress clocks yet. Add one below!</p>'; return; }
+    list.innerHTML = c.clocks.map((cl, idx) => `
+      <div class="clock-item">
+        <div data-clock-tick="${idx}" title="Tap to advance clock">${renderClockSvg(cl.segments, cl.filled)}</div>
+        <div style="flex:1; min-width:0;">
+          <div style="font-weight:700; font-size:0.88rem;">${esc(cl.title)}</div>
+          <div class="muted">${cl.filled} / ${cl.segments} ${cl.sendToGm ? '· Sent to GM' : '· Local only'}</div>
+        </div>
+        <div class="row">
+          <button class="btn-sm" data-clock-dec="${idx}" title="Decrease">−</button>
+          <button class="btn-sm btn-danger" data-clock-del="${idx}" title="Delete">✕</button>
+        </div>
+      </div>`).join('');
+  }
+
+  function renderSaves() {
+    const c = getActive(), manBox = $('manualSaveSlot'), rollBox = $('rollingSavesList');
+    if (!c) { manBox.innerHTML = '<span class="muted">No active campaign.</span>'; rollBox.innerHTML = ''; return; }
+
+    manBox.innerHTML = c.manualSave
+      ? `<div class="npc-item"><div class="npc-info"><div class="row-between"><strong>Round ${c.manualSave.round}</strong><span class="muted">${new Date(c.manualSave.savedAt).toLocaleString()}</span></div><div class="npc-notes">${esc((c.manualSave.summary || 'Empty summary').slice(0, 110))}</div><button class="btn-sm btn-accent mt-8" data-action="restore-manual">Restore Pinned Save</button></div></div>`
+      : '<span class="muted">No manual save pinned yet.</span>';
+
+    const saves = c.rollingSaves || [];
+    rollBox.innerHTML = saves.length
+      ? saves.map((s, idx) => `<div class="npc-item"><div class="npc-info"><div class="row-between"><strong>Slot ${idx + 1} · Round ${s.round}</strong><span class="muted">${new Date(s.savedAt).toLocaleTimeString()}</span></div><div class="npc-notes">${esc((s.summary || 'Start of campaign').slice(0, 110))}</div><button class="btn-sm mt-8" data-restore-roll="${idx}">Restore Slot ${idx + 1}</button></div></div>`).join('')
+      : '<span class="muted">Rolling saves appear automatically after Round 1.</span>';
+  }
+
+  function renderInfoAndSummary() {
+    const c = getActive();
+    $('quickSummaryCadence').value = String(meta.settings.summaryCadence || 2);
+    $('sceneEditor').value = c?.scene || '';
+    $('summaryEditor').value = c?.summary || '';
+    $('personalNotes').value = c?.personalNotes || '';
+    $('infoWorldArea').textContent = c?.setting?.area?.trim() || (c ? 'No regional overview set yet.' : 'No active campaign.');
+    $('infoWorldFactions').textContent = c?.setting?.citiesFactions?.trim() || (c ? 'No cities or factions listed yet.' : 'No active campaign.');
+    $('worldReadView').style.display = 'block';
+    $('worldEditView').style.display = 'none';
+    $('btnToggleWorldEdit').disabled = !c;
+    $('infoPlot').textContent = c ? c.overarchingPlot : 'No active campaign.';
+    $('infoRules').textContent = c ? c.ruleset : 'No active campaign.';
+    $('infoTone').textContent = c ? `GM Tone: ${c.tone || 'Heroic Fantasy'}` : '';
+    $('tokenStatsBox').textContent = c?.stats?.totalTokens
+      ? `Last Prompt: ${c.stats.lastPromptTokens || 0} tok · Last Reply: ${c.stats.lastCompletionTokens || 0} tok · Campaign Total: ${c.stats.totalTokens || 0} tok · Chat Archive: ${c.chatLog?.length || 0} msgs`
+      : 'No requests yet.';
+    document.querySelectorAll('#verbosityGroup button').forEach((b) => b.classList.toggle('btn-accent', b.dataset.verb === meta.settings.verbosity));
+  }
+
+  function renderAll() {
+    applyAppearance();
+    renderHeader();
+    renderChat();
+    renderLedger();
+    renderClocks();
+    renderSaves();
+    renderInfoAndSummary();
+    recomputePromptOverhead();
+  }
+
+  // --- MODALS & MULTI-CAMPAIGN LIBRARY ---
+  const openModal = (id) => {
+    document.querySelectorAll('.modal.open').forEach((m) => m.classList.remove('open'));
+    $('backdrop').classList.add('open');
+    $(id).classList.add('open');
+  };
+  function closeAllModals() {
+    document.querySelectorAll('.modal.open').forEach((m) => m.classList.remove('open'));
+    $('inspector').classList.remove('open');
+    $('wakePopover').classList.remove('open');
+    $('backdrop').classList.remove('open');
+  }
+
+  function openSetupModal() {
+    $('setupPreset').value = 'dnd5e';
+    $('setupRules').value = RULESET_PRESETS.dnd5e;
+    for (const id of ['setupTitle', 'setupPlot', 'setupSettingArea', 'setupSettingFactions', 'setupPcName', 'setupPcAvatar', 'setupPcConcept', 'setupPcStats', 'setupPcItems', 'setupNpcs']) $(id).value = '';
+    $('setupPcHp').value = '20/20';
+    openModal('modalSetup');
+  }
+
+  function openSettingsModal() {
+    $('setApiKey').value = meta.settings.apiKey || '';
+    $('setFreeOnly').checked = !!meta.settings.freeOnlyMode;
+    $('setSummaryCadence').value = String(meta.settings.summaryCadence || 2);
+    $('setTheme').value = meta.settings.theme || 'slate';
+    $('setFontSize').value = meta.settings.fontSize || 'md';
+    $('modelFilter').value = '';
+    populateModelSelects();
+    openModal('modalSettings');
+  }
+
+  function renderCampaignLibrary() {
+    const list = $('campaignList');
+    const headers = meta.campaignIds
+      .map((id) => (activeCamp?.id === id ? activeCamp : readCampHeader(id)))
+      .filter(Boolean)
+      .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+
+    if (!headers.length) {
+      list.innerHTML = '<p class="muted">No saved campaigns yet. Click "+ New Campaign" to start!</p>';
+      return;
+    }
+    list.innerHTML = headers.map((c) => {
+      const isAct = c.id === meta.activeCampaignId;
+      return `<div class="npc-item" style="${isAct ? 'border-color:var(--accent);' : ''}">${renderAvatar(c.ledger?.pc?.name || c.title, c.ledger?.pc?.avatar, true)}<div class="npc-info"><div class="row-between"><strong>${esc(c.title)} ${isAct ? '<span class="pill pill-accent">Active</span>' : ''}</strong><span class="muted">Round ${c.round}</span></div><div class="muted">${esc(c.ledger?.pc?.name || 'Unnamed')} · ${esc(c.tone || '')} · ${new Date(c.updatedAt || Date.now()).toLocaleDateString()}</div><div class="row mt-8">${!isAct ? `<button class="btn-sm btn-accent" data-load-c="${c.id}">Load</button>` : ''}<button class="btn-sm" data-dup-c="${c.id}">Duplicate</button><button class="btn-sm btn-danger" data-del-c="${c.id}">Delete</button></div></div></div>`;
+    }).join('');
+  }
+
+  function openEditLedgerModal() {
+    const c = getActive();
+    if (!c) return;
+    const pc = c.ledger.pc || {};
+    $('editLedgerBody').innerHTML = `
+      <div class="grid-2">
+        <div class="field"><label>PC Name</label><input type="text" id="edPcName" value="${esc(pc.name || '')}"></div>
+        <div class="field"><label>Avatar Emoji</label><input type="text" id="edPcAvatar" value="${esc(pc.avatar || '')}" maxlength="4"></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>Concept / Class</label><input type="text" id="edPcConcept" value="${esc(pc.concept || '')}"></div>
+        <div class="field"><label>HP / Vitals</label><input type="text" id="edPcHp" value="${esc(pc.hp || '')}"></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>Stats</label><input type="text" id="edPcStats" value="${esc(pc.stats || '')}"></div>
+        <div class="field"><label>Status Effects</label><input type="text" id="edPcStatus" value="${esc(pc.status || '')}"></div>
+      </div>
+      <div class="field"><label>PC Notes</label><input type="text" id="edPcNotes" value="${esc(pc.notes || '')}"></div>
+      <div class="field"><label>Items / Gear (comma-separated)</label><textarea id="edItems" rows="2">${esc((c.ledger.items || []).join(', '))}</textarea></div>
+      <div class="field"><label>Known NPCs (Name | Role | Relation | Notes | Emoji)</label><textarea id="edNpcs" rows="5">${esc((c.ledger.npcs || []).map((n) => [n.name, n.role, n.relation, n.notes, n.avatar || ''].join(' | ')).join('\n'))}</textarea></div>`;
+    openModal('modalEditLedger');
+  }
+
+  function downloadJson(obj, filename) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' }));
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  async function exportAllCampaigns() {
+    saveActiveHeaderDebounced.flush();
+    const campaigns = {};
+    for (const id of meta.campaignIds) {
+      const hdr = activeCamp?.id === id ? activeCamp : readCampHeader(id);
+      if (!hdr) continue;
+      const chatLog = activeCamp?.id === id ? activeCamp.chatLog : await idbGetChat(id);
+      campaigns[id] = { ...hdr, chatLog };
+    }
+    downloadJson({ version: 3, activeCampaignId: meta.activeCampaignId, campaigns }, 'solo_chronicle_library.json');
+  }
+
+  async function handleImportData(rawText) {
+    try {
+      const data = JSON.parse(rawText);
+      let targetId = meta.activeCampaignId;
+      if (data.campaigns && typeof data.campaigns === 'object') {
+        for (const c of Object.values(data.campaigns)) {
+          if (c?.id) await storeFullCampaign(c);
+        }
+        if (data.activeCampaignId && readCampHeader(data.activeCampaignId)) targetId = data.activeCampaignId;
+        toast('Library imported!', 'ok');
+      } else if (data.id && data.title && data.ledger) {
+        await storeFullCampaign(data);
+        targetId = data.id;
+        toast(`Imported "${data.title}"!`, 'ok');
+      } else {
+        throw new Error('Unrecognized Solo Chronicle JSON format.');
+      }
+      await loadCampaignIntoMemory(targetId);
+      closeAllModals();
+      renderAll();
+    } catch (e) {
+      toast('Import error: ' + e.message, 'err');
+    }
+  }
+
+  const autoResizeComposer = () => {
+    const el = $('actionInput');
+    el.style.height = 'auto';
+    el.style.height = Math.min(150, el.scrollHeight) + 'px';
+  };
+
+  // --- DELEGATED & DIRECT EVENT WIRING ---
+  document.addEventListener('click', async (e) => {
+    const wakePop = $('wakePopover');
+    if (wakePop.classList.contains('open') && !wakePop.contains(e.target) && !e.target.closest('#btnWake')) {
+      wakePop.classList.remove('open');
+    }
+
+    const actEl = e.target.closest('[data-action]');
+    if (actEl) {
+      const act = actEl.dataset.action;
+      if (act === 'close-modals') return closeAllModals();
+      if (act === 'pin-save') return pinManualSave();
+      if (act === 'cleanup') return runCleanup();
+      if (act === 'new-campaign') return openSetupModal();
+      if (act === 'open-settings') return openSettingsModal();
+      if (act === 'begin-scene') return sendTurn('Begin the adventure with an atmospheric opening scene that introduces my character and hooks into the overarching plot.');
+      if (act === 'regen') return regenerateLastTurn();
+      if (act === 'continue') return continueLastTurn();
+      if (act === 'load-older') { chatRenderLimit += CHAT_PAGE_SIZE; return renderChat(true); }
+      if (act === 'load-all-chat') { chatRenderLimit = Infinity; return renderChat(true); }
+      if (act === 'restore-manual') {
+        const c = getActive();
+        if (c?.manualSave) { restoreSnapshot(c.manualSave); toast(`Restored Pinned Save (Round ${c.manualSave.round})`, 'ok'); }
+        return;
+      }
+    }
+
+    const ttsBtn = e.target.closest('[data-tts-idx]');
+    if (ttsBtn) {
+      const i = +ttsBtn.dataset.ttsIdx;
+      return toggleReadAloud(i, getActive()?.chatLog[i]?.text || '');
+    }
+
+    const tabBtn = e.target.closest('.tab-btn[data-tab]');
+    if (tabBtn) {
+      document.querySelectorAll('.tab-btn[data-tab]').forEach((b) => b.classList.toggle('active', b === tabBtn));
+      document.querySelectorAll('.tab-pane').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + tabBtn.dataset.tab));
+      return;
+    }
+
+    const dieBtn = e.target.closest('[data-die]');
+    if (dieBtn) return rollDice(parseInt(dieBtn.dataset.die, 10));
+
+    const wakeBtn = e.target.closest('[data-wake]');
+    if (wakeBtn) { wakePop.classList.remove('open'); return setWakeTimer(parseInt(wakeBtn.dataset.wake, 10)); }
+
+    const verbBtn = e.target.closest('[data-verb]');
+    if (verbBtn) {
+      meta.settings.verbosity = verbBtn.dataset.verb;
+      saveMeta();
+      renderInfoAndSummary();
+      recomputePromptOverhead();
+      return toast(`Response length: ${verbBtn.dataset.verb}`, 'ok');
+    }
+
+    const c = getActive();
+    const tickEl = e.target.closest('[data-clock-tick]');
+    if (tickEl && c) {
+      const cl = c.clocks[+tickEl.dataset.clockTick];
+      cl.filled = cl.filled >= cl.segments ? 0 : cl.filled + 1;
+      saveActiveHeaderDebounced(); renderClocks(); recomputePromptOverhead();
+      return;
+    }
+    const decEl = e.target.closest('[data-clock-dec]');
+    if (decEl && c) {
+      const cl = c.clocks[+decEl.dataset.clockDec];
+      cl.filled = Math.max(0, cl.filled - 1);
+      saveActiveHeaderDebounced(); renderClocks(); recomputePromptOverhead();
+      return;
+    }
+    const delClockEl = e.target.closest('[data-clock-del]');
+    if (delClockEl && c) {
+      c.clocks.splice(+delClockEl.dataset.clockDel, 1);
+      saveActiveHeaderDebounced(); renderClocks(); recomputePromptOverhead();
+      return;
+    }
+
+    const rollRestoreBtn = e.target.closest('[data-restore-roll]');
+    if (rollRestoreBtn && c) {
+      const snap = c.rollingSaves[+rollRestoreBtn.dataset.restoreRoll];
+      restoreSnapshot(snap);
+      return toast(`Restored Rolling Save (Round ${snap.round})`, 'ok');
+    }
+
+    const loadC = e.target.closest('[data-load-c]');
+    if (loadC) {
+      saveActiveHeaderDebounced.flush();
+      await loadCampaignIntoMemory(loadC.dataset.loadC);
+      closeAllModals(); renderAll();
+      return toast('Campaign loaded!', 'ok');
+    }
+    const dupC = e.target.closest('[data-dup-c]');
+    if (dupC) {
+      const id = dupC.dataset.dupC;
+      const origHdr = activeCamp?.id === id ? activeCamp : readCampHeader(id);
+      if (!origHdr) return;
+      const origChat = activeCamp?.id === id ? activeCamp.chatLog : await idbGetChat(id);
+      const copy = { ...clone(origHdr), id: uid(), title: origHdr.title + ' (Copy)', updatedAt: new Date().toISOString(), chatLog: clone(origChat) };
+      await storeFullCampaign(copy);
+      renderCampaignLibrary();
+      return toast('Campaign duplicated.', 'ok');
+    }
+    const delC = e.target.closest('[data-del-c]');
+    if (delC) {
+      const id = delC.dataset.delC;
+      const hdr = readCampHeader(id);
+      if (!confirm(`Delete "${hdr?.title || 'this campaign'}" permanently?`)) return;
+      localStorage.removeItem(CAMP_PREFIX + id);
+      meta.campaignIds = meta.campaignIds.filter((x) => x !== id);
+      await idbDelChat(id);
+      if (meta.activeCampaignId === id) {
+        await loadCampaignIntoMemory(meta.campaignIds[0] || null);
+      } else {
+        saveMeta();
+      }
+      renderCampaignLibrary(); renderAll();
+      return toast('Campaign deleted.', 'warn');
+    }
+  });
+
+  $('btnSettings').onclick = openSettingsModal;
+  $('setFreeOnly').onchange = populateModelSelects;
+  $('modelFilter').oninput = debounce(populateModelSelects, 120);
+  $('btnRefreshModels').onclick = () => refreshOpenRouterModels(false);
+  $('btnToggleKey').onclick = () => {
+    const inp = $('setApiKey');
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+    $('btnToggleKey').textContent = inp.type === 'password' ? 'Show' : 'Hide';
+  };
+  $('btnSaveSettings').onclick = () => {
+    meta.settings.apiKey = $('setApiKey').value.trim();
+    meta.settings.freeOnlyMode = $('setFreeOnly').checked;
+    meta.settings.primaryModel = $('setPrimaryModel').value;
+    meta.settings.fallbackFreeModel = $('setFallbackModel').value;
+    meta.settings.summaryCadence = parseInt($('setSummaryCadence').value, 10) || 2;
+    meta.settings.theme = $('setTheme').value;
+    meta.settings.fontSize = $('setFontSize').value;
+    saveMeta(); closeAllModals(); renderAll();
+    toast('Settings saved.', 'ok');
+  };
+
+  $('quickSummaryCadence').onchange = () => {
+    meta.settings.summaryCadence = parseInt($('quickSummaryCadence').value, 10) || 2;
+    saveMeta();
+    recomputePromptOverhead();
+    toast(meta.settings.summaryCadence === 2 ? 'Summary cadence: Every 2 Rounds (Token Saver)' : 'Summary cadence: Every Round', 'ok');
+  };
+
+  $('btnCampaigns').onclick = () => { saveActiveHeaderDebounced.flush(); renderCampaignLibrary(); openModal('modalCampaigns'); };
+  $('btnNewCampaign').onclick = () => { closeAllModals(); openSetupModal(); };
+  $('btnInspector').onclick = () => { $('inspector').classList.add('open'); $('backdrop').classList.add('open'); };
+  $('btnWake').onclick = () => $('wakePopover').classList.toggle('open');
+
+  $('setupPreset').onchange = () => { const v = $('setupPreset').value; if (RULESET_PRESETS[v]) $('setupRules').value = RULESET_PRESETS[v]; };
+  $('setupTone').onchange = () => { $('setupToneCustomWrap').style.display = $('setupTone').value === 'Custom' ? 'block' : 'none'; };
+  $('btnAiGenerateSetup').onclick = generateSetupDraft;
+
+  $('btnLockAndStart').onclick = async () => {
+    const plot = $('setupPlot').value.trim();
+    if (!plot) return toast('Please enter an Overarching Plot (or click Generate Draft).', 'warn');
+    saveActiveHeaderDebounced.flush();
+    const camp = {
+      id: uid(),
+      title: $('setupTitle').value.trim() || 'Untitled Adventure',
+      tone: $('setupTone').value === 'Custom' ? ($('setupToneCustom').value.trim() || 'Custom') : $('setupTone').value,
+      locked: true,
+      round: 0,
+      updatedAt: new Date().toISOString(),
+      ruleset: $('setupRules').value.trim() || RULESET_PRESETS.freeform,
+      overarchingPlot: plot,
+      setting: {
+        area: $('setupSettingArea').value.trim(),
+        citiesFactions: $('setupSettingFactions').value.trim()
+      },
+      scene: '',
+      summary: '',
+      ledger: {
+        pc: {
+          name: $('setupPcName').value.trim() || 'Adventurer',
+          avatar: $('setupPcAvatar').value.trim(),
+          concept: $('setupPcConcept').value.trim(),
+          hp: $('setupPcHp').value.trim() || '20/20',
+          stats: $('setupPcStats').value.trim(),
+          status: 'Healthy',
+          notes: ''
+        },
+        items: parseItemCsv($('setupPcItems').value),
+        npcs: parseNpcLines($('setupNpcs').value)
+      },
+      clocks: [],
+      personalNotes: '',
+      chatLog: [],
+      rollingSaves: [],
+      manualSave: null,
+      stats: { lastPromptTokens: 0, lastCompletionTokens: 0, totalTokens: 0 }
+    };
+    await storeFullCampaign(camp);
+    await loadCampaignIntoMemory(camp.id);
+    closeAllModals(); renderAll();
+    toast('Campaign locked & ready!', 'ok');
+  };
+
+  $('btnDiceToggle').onclick = () => $('diceBar').classList.toggle('open');
+  $('btnMic').onclick = toggleVoiceInput;
+  $('btnOocToggle').onclick = () => {
+    oocMode = !oocMode;
+    $('btnOocToggle').classList.toggle('pill-ooc', oocMode);
+    $('composerWrap').classList.toggle('ooc-active', oocMode);
+    $('actionInput').placeholder = oocMode ? 'Ask an Out-of-Character question (does not advance round)...' : 'Describe your action...';
+    recomputePromptOverhead();
+  };
+
+  $('actionInput').addEventListener('input', () => { autoResizeComposer(); refreshLiveTokenPill(); });
+  $('actionInput').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendTurn(); } });
+  $('btnSend').onclick = () => sendTurn();
+  $('btnRollback').onclick = rollbackOneRound;
+
+  $('btnSaveSummaryText').onclick = () => {
+    const c = getActive();
+    if (!c) return;
+    c.scene = $('sceneEditor').value.trim();
+    c.summary = $('summaryEditor').value.trim();
+    saveActiveNow(false); renderHeader(); recomputePromptOverhead();
+    toast('Scene & Summary updated (0 tokens).', 'ok');
+  };
+
+  $('btnToggleWorldEdit').onclick = () => {
+    const c = getActive();
+    if (!c) return;
+    $('edWorldArea').value = c.setting?.area || '';
+    $('edWorldFactions').value = c.setting?.citiesFactions || '';
+    $('worldReadView').style.display = 'none';
+    $('worldEditView').style.display = 'block';
+  };
+  $('btnCancelWorldEdit').onclick = () => {
+    $('worldEditView').style.display = 'none';
+    $('worldReadView').style.display = 'block';
+  };
+  $('btnSaveWorldEdit').onclick = () => {
+    const c = getActive();
+    if (!c) return;
+    c.setting = {
+      area: $('edWorldArea').value.trim(),
+      citiesFactions: $('edWorldFactions').value.trim()
+    };
+    saveActiveNow(false);
+    renderInfoAndSummary();
+    recomputePromptOverhead();
+    toast('World Setting saved (0 tokens).', 'ok');
+  };
+
+  $('btnEditLedger').onclick = openEditLedgerModal;
+  $('btnSaveLedgerEdit').onclick = () => {
+    const c = getActive();
+    if (!c) return;
+    c.ledger.pc = {
+      name: $('edPcName').value.trim(),
+      avatar: $('edPcAvatar').value.trim(),
+      concept: $('edPcConcept').value.trim(),
+      hp: $('edPcHp').value.trim(),
+      stats: $('edPcStats').value.trim(),
+      status: $('edPcStatus').value.trim(),
+      notes: $('edPcNotes').value.trim()
+    };
+    c.ledger.items = parseItemCsv($('edItems').value);
+    c.ledger.npcs = parseNpcLines($('edNpcs').value);
+    saveActiveNow(false); closeAllModals(); renderAll();
+    toast('Ledger saved (0 tokens).', 'ok');
+  };
+
+  $('personalNotes').addEventListener('input', () => {
+    const c = getActive();
+    if (c) { c.personalNotes = $('personalNotes').value; saveActiveHeaderDebounced(); }
+  });
+
+  $('btnAddClock').onclick = () => {
+    const c = getActive(), title = $('newClockTitle').value.trim();
+    if (!c || !title) return;
+    (c.clocks = c.clocks || []).push({
+      title,
+      segments: parseInt($('newClockSegments').value, 10) || 6,
+      filled: 0,
+      sendToGm: $('newClockSend').checked
+    });
+    $('newClockTitle').value = '';
+    saveActiveNow(false); renderClocks(); recomputePromptOverhead();
+  };
+
+  $('btnExportActive').onclick = () => {
+    saveActiveHeaderDebounced.flush();
+    const c = getActive();
+    return c ? downloadJson(c, `${c.title.replace(/[^a-z0-9]+/gi, '_').toLowerCase()}.json`) : toast('No active campaign to export.', 'warn');
+  };
+  $('btnExportAll').onclick = exportAllCampaigns;
+  $('btnOpenImport').onclick = () => { $('importText').value = $('importFile').value = ''; closeAllModals(); openModal('modalImport'); };
+  $('importFile').onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => { $('importText').value = reader.result; };
+    reader.readAsText(file);
+  };
+  $('btnConfirmImport').onclick = () => handleImportData($('importText').value.trim());
+
+  // --- ASYNC BOOTSTRAP & SERVICE WORKER ---
+  (async function init() {
+    await migrateAndInitStorage();
+    renderAll();
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+    try {
+      const age = Date.now() - (JSON.parse(localStorage.getItem(MODELS_CACHE_KEY) || '{}').fetchedAt || 0);
+      if (age > 12 * 3600 * 1000) refreshOpenRouterModels(true);
+    } catch {}
+  })();
+})();
+</script>
+</body>
+</html>
