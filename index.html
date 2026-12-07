@@ -404,7 +404,7 @@
 
       <div class="scene-banner" id="sceneBanner">
         <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">📍 <strong id="sceneBannerText"></strong></span>
-        <span class="muted hide-xs">Summary Scene Tag</span>
+        <button id="btnSceneLock" class="btn-sm btn-ghost" style="min-height:24px; padding:1px 7px; font-size:0.74rem;" title="Lock current scene location so AI cannot drift rooms">🔓 Pin</button>
       </div>
 
       <div class="chat-log" id="chatLog"></div>
@@ -436,6 +436,7 @@
     <aside class="inspector" id="inspector">
       <div class="inspector-tabs" id="inspectorTabs">
         <button class="tab-btn active" data-tab="ledger">Ledger</button>
+        <button class="tab-btn" data-tab="scene">Scene</button>
         <button class="tab-btn" data-tab="summary">Summary</button>
         <button class="tab-btn" data-tab="world">World</button>
         <button class="tab-btn" data-tab="clocks">Clocks</button>
@@ -457,6 +458,30 @@
           <div id="ledgerView"></div>
         </section>
 
+        <section class="tab-pane" id="tab-scene">
+          <div class="row-between mb-8">
+            <span class="muted">Live ground truth every round</span>
+            <button class="btn-sm" id="btnSceneLockTab" title="Pin location so AI cannot drift rooms">🔓 Pin Location</button>
+          </div>
+          <div id="sceneTabView"></div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">✏️ Quick Override (0 Tokens)</div></div>
+            <div class="field">
+              <label>📍 Location</label>
+              <input type="text" id="sceneQuickLoc" placeholder="e.g., Inside Joe's House (Living Room)" />
+            </div>
+            <div class="field">
+              <label>👥 Present NPCs / Entities (comma-separated)</label>
+              <input type="text" id="sceneQuickPres" placeholder="e.g., Joe, 2 defeated thugs" />
+            </div>
+            <div class="field">
+              <label>⚡ Immediate State & Time</label>
+              <input type="text" id="sceneQuickState" placeholder="e.g., Night · Fight just ended, door smashed" />
+            </div>
+            <button class="btn-sm btn-primary" id="btnSaveSceneTab">Apply Scene</button>
+          </div>
+        </section>
+
         <section class="tab-pane" id="tab-summary">
           <div class="card">
             <div class="card-header">
@@ -471,8 +496,8 @@
               </select>
             </div>
             <div class="field">
-              <label>📍 Current Scene (Location · Time · Weather/Mood)</label>
-              <input type="text" id="sceneEditor" placeholder="e.g., Dock 7 · Midnight · Heavy Rain" />
+              <label>📍 Current Scene Anchor (Location | Present NPCs | State)</label>
+              <input type="text" id="sceneEditor" placeholder="e.g., Location: Joe's House | Present: Joe | State: Night, fight just ended" />
             </div>
             <div class="field">
               <label>Rolling Story Summary</label>
@@ -1002,7 +1027,7 @@
   const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
   const RULESET_PRESETS = {
-    dnd5e: 'D&D 5e-Lite: Roll 1d20 + stat mod vs DC (10 Easy, 15 Med, 20 Hard). Track HP, Adv/Disadv, and gear. Nat 20 = crit; Nat 1 = complication.',
+    dnd5e: 'D&D 5e-Lite: Roll 1d20 + stat mod vs scene-scaled DC (5-8 Trivial, 9-11 Easy, 12-14 Moderate, 15-17 Hard, 18-21 Very Hard, 22+ Extreme). Track HP, Adv/Disadv, and gear. Nat 20 = crit; Nat 1 = complication.',
     pbta: 'PbtA (2d6): Roll 2d6 + stat (-1 to +3). 10+ = full hit; 7-9 = mixed/cost; 6- = GM dramatic move.',
     fate: 'Fate-Lite: Use Aspects and narrative positioning (+2/reroll on invoke; twists on compel). Fail, Tie, Succeed, Succeed with Style.',
     freeform: 'Freeform Narrative: Fiction-first solo roleplay. Resolve logically from traits, gear, and situation; roll only at high tension.',
@@ -1114,8 +1139,8 @@
         theme: 'slate',
         fontSize: 'md',
         verbosity: 'balanced',
-        summaryCadence: 2, // Default token-saver: updates summary every 2 rounds (lossless with 2-turn window)
-        rollMode: 'auto'   // 'auto' = 1-turn crypto auto-roll (most efficient) | 'prompt' = AI asks you to roll
+        summaryCadence: 1, // Default: update summary every round for maximum scene & story continuity
+        rollMode: 'auto'   // 'auto' = 1-turn crypto auto-roll on risky actions only | 'prompt' = AI asks you to roll
       },
       activeCampaignId: null,
       campaignIds: []
@@ -1194,6 +1219,11 @@
           settings: { ...def.settings, ...(parsed.settings || {}) },
           campaignIds: Array.isArray(parsed.campaignIds) ? parsed.campaignIds : []
         };
+        if (!meta.sceneFixV1) {
+          meta.settings.summaryCadence = 1;
+          meta.sceneFixV1 = true;
+          saveMeta();
+        }
       } else {
         // Check for v2 monolithic state and migrate seamlessly to v3 split KV + IndexedDB
         const legacyRaw = localStorage.getItem(LEGACY_V2_KEY);
@@ -1386,10 +1416,23 @@
     return v === 'crisp' ? 'Length: ~60-90 words.' : v === 'rich' ? 'Length: ~220-300 words.' : 'Length: ~120-180 words.';
   }
 
-  function rollModeInstruction() {
-    return (meta.settings.rollMode || 'auto') === 'prompt'
-      ? 'ROLLS: Never roll for the player. If a check is needed and no [Roll:] is given, pause before resolving and state exact dice, stat, and DC/target (e.g. Roll 1d20+3 vs DC 15).'
-      : 'ROLLS: If a check is needed and the player did not supply [Roll:], use the supplied CryptoSeed + PC stat mod vs DC/target, show the exact math as [Roll: ...] in narrative, and resolve immediately in this turn. Ignore CryptoSeed if no check is needed.';
+  const RISKY_ACTION_RE = /\b(attack|strike|slash|stab|shoot|fire|swing|punch|kick|bash|smash|hit|charge|ambush|flank|cast|spell|hex|smite|sneak|stealth|hide|creep|prowl|pickpocket|steal|swipe|pilfer|lockpick|pick\s+(?:the\s+)?lock|pry|force\s+open|break\s+(?:down|in|open)|kick\s+in|flip|overturn|shove|push|throw|hurl|tackle|grapple|wrestle|dodge|parry|block|evade|flee|escape|sprint|climb|scale|jump|leap|vault|balance|swim|acrobat|persuade|convince|intimidate|threaten|bluff|deceive|lie\s+to|bribe|seduce|haggle|disarm|defuse|hack|bypass|decipher|decrypt|track|forage|heal|stabilize|bandage|treat\s+wounds|roll|check)\b/i;
+  const actionLikelyNeedsRoll = (text) => RISKY_ACTION_RE.test(text || '');
+
+  function rollModeInstruction(turnHasSeed, turnHasManualRoll) {
+    const dcScale = 'Set DC dynamically to match the exact scene, danger, conditions, and PC gear (Trivial 5-8, Easy 9-11, Moderate 12-14, Hard 15-17, Very Hard 18-21, Extreme 22+; NEVER default everything to DC 15).';
+    const fairSurprises = 'Never spring instant unavoidable failure or retroactive guards/traps just to punish a routine action; you MAY introduce fair, story-logical obstacles or foreshadowed dangers (locked chests, spotted traps, approaching footsteps) that the PC can react to on their next turn.';
+
+    if ((meta.settings.rollMode || 'auto') === 'prompt') {
+      return `ROLLS: Never roll for the player. Routine actions (looking around, examining objects in a safe room, talking normally, walking unopposed) succeed automatically with NO roll. Only call for a check when the player attempts something genuinely risky/contested (combat, sneaking past an established threat, athletics, lockpicking, lying/intimidating). ${fairSurprises} ${dcScale} If a check is needed and no [Roll:] is provided, pause and state exact dice, stat, and DC.`;
+    }
+    if (turnHasManualRoll) {
+      return `ROLLS: The player supplied a manual [Roll:]. Evaluate it against a scene-appropriate DC (${dcScale}) and resolve immediately. ${fairSurprises}`;
+    }
+    if (turnHasSeed) {
+      return `ROLLS: The player attempted a risky/contested action and a CryptoSeed is attached. If a check is genuinely warranted, use CryptoSeed + PC stat mod vs a scene-appropriate DC (${dcScale}), show [Roll: ...] math in narrative, and resolve immediately. If the action is actually trivial/unopposed, ignore CryptoSeed and succeed cleanly. ${fairSurprises}`;
+    }
+    return `ROLLS: NO ROLL THIS TURN. Resolve this routine/uncontested action naturally with ZERO dice rolls and ZERO [Roll:] tags. ${fairSurprises}`;
   }
 
   function generateAutoRollSeed(c) {
@@ -1397,15 +1440,15 @@
     crypto.getRandomValues(diceBuf.subarray(0, 4));
     if (r.includes('2d6') || r.includes('pbta')) {
       const a = (diceBuf[0] % 6) + 1, b = (diceBuf[1] % 6) + 1;
-      return `[CryptoSeed if check needed: 2d6=${a}+${b}=${a + b}]`;
+      return `[CryptoSeed: 2d6=${a}+${b}=${a + b}]`;
     }
     if (r.includes('fate')) {
       const f = Array.from(diceBuf.subarray(0, 4), (v) => (v % 3) - 1);
       const sum = f.reduce((x, y) => x + y, 0);
-      return `[CryptoSeed if check needed: 4dF=${sum >= 0 ? '+' + sum : sum}]`;
+      return `[CryptoSeed: 4dF=${sum >= 0 ? '+' + sum : sum}]`;
     }
     const d1 = (diceBuf[0] % 20) + 1, d2 = (diceBuf[1] % 20) + 1;
-    return `[CryptoSeed if check needed: d20=${d1}, 2nd_d20=${d2}]`;
+    return `[CryptoSeed: d20=${d1}, 2nd_d20=${d2}]`;
   }
 
   // Always summarize Round 1 or if summary is empty; otherwise follow user's cadence (1 = every round, 2 = every odd round)
@@ -1414,8 +1457,9 @@
     return Number(meta.settings.summaryCadence || 1) === 1 || (targetRound % 2 === 1);
   }
 
-  function buildTurnMessages(c, playerText, isOoc = false, includeSummaryTag = true) {
-    const sumBlock = summaryBlockForPrompt(c);
+  function buildTurnMessages(c, playerText, isOoc = false, includeSummaryTag = true, opts = {}) {
+    const sumBlock = c.summary || 'Adventure just beginning.';
+    const sceneLine = c.scene?.trim() || 'Not yet established (set exact starting location now).';
     const ledBlock = compactLedgerForPrompt(c);
     const setBlock = settingBlockForPrompt(c);
     const setSection = setBlock ? `\nSETTING (LOCKED):\n${setBlock}` : '';
@@ -1424,21 +1468,28 @@
       return [
         {
           role: 'system',
-          content: `AI GM answering an OOC question concisely. Do NOT advance story or emit tags.\nTONE: ${c.tone || 'Heroic Fantasy'}\nRULES: ${c.ruleset}${setSection}\nPLOT: ${c.overarchingPlot}\nSUMMARY:\n${sumBlock}\nLEDGER:\n${ledBlock}`
+          content: `AI GM answering an OOC question concisely. Do NOT advance story or emit tags.\nTONE: ${c.tone || 'Heroic Fantasy'}\nRULES: ${c.ruleset}${setSection}\nPLOT: ${c.overarchingPlot}\nSUMMARY:\n${sumBlock}\nLEDGER:\n${ledBlock}\nCURRENT SCENE:\n${sceneLine}`
         },
         { role: 'user', content: `[OOC] ${playerText}` }
       ];
     }
 
+    const sceneLockNote = c.sceneLocked
+      ? ' (LOCATION IS PINNED BY PLAYER — DO NOT CHANGE LOCATION)'
+      : ' (Stay in this EXACT Location with these EXACT Present NPCs unless PC explicitly travels/leaves)';
+
     const summarySpec = includeSummaryTag
-      ? `\n===SUMMARY===\nScene: <Location · Time · Mood>\n<Updated rolling summary <=150 words; omit facts already in PLOT or SETTING>`
+      ? `\n===SUMMARY===\n<Updated rolling summary <=150 words; write completed arrivals/fights in PAST tense, DELETE finished travel goals, omit facts in PLOT/SETTING>`
       : '';
 
     const sys = [
-      `Solo TTRPG AI GM. ${verbosityInstruction()} Never decide for the PC; end with an actionable situation. ${rollModeInstruction()}`,
-      `STRICT OUTPUT TAGS:\n===NARRATIVE===\n<In-world GM prose>${summarySpec}\n===LEDGER_PATCH===\n<NONE if unchanged; else compact JSON delta: {"pc":{"hp":"","status":"","stats":"","notes":""},"items_add":[],"items_remove":[],"npcs":[{"name":"","role":"","relation":"","notes":""}]}>`,
+      `Solo TTRPG AI GM. ${verbosityInstruction()} Never decide for the PC; end with an actionable situation.`,
+      rollModeInstruction(!!opts.hasSeed, !!opts.hasManualRoll),
+      `SCENE CONTINUITY (CRITICAL): Treat CURRENT SCENE at the bottom as absolute ground truth. NEVER morph the current room into a different place after a fight or conversation, and NEVER have NPCs tell the PC to travel somewhere they already arrived at.`,
+      `STRICT OUTPUT TAGS:\n===NARRATIVE===\n<In-world GM prose>\n===SCENE===\nLocation: <Exact current room/place — unchanged unless PC moved> | Present: <NPCs/bodies/enemies currently here> | State: <Time & immediate aftermath>${summarySpec}\n===LEDGER_PATCH===\n<NONE if unchanged; else compact JSON delta: {"pc":{"hp":"","status":"","stats":"","notes":""},"items_add":[],"items_remove":[],"npcs":[{"name":"","role":"","relation":"","notes":""}]}>`,
       `TONE: ${c.tone || 'Heroic Fantasy'}\nRULES (LOCKED):\n${c.ruleset}${setSection}\nPLOT (LOCKED):\n${c.overarchingPlot}`,
-      `SUMMARY:\n${sumBlock}\nLEDGER:\n${ledBlock}`
+      `SUMMARY:\n${sumBlock}\nLEDGER:\n${ledBlock}`,
+      `CURRENT SCENE (GROUND TRUTH${sceneLockNote}):\n${sceneLine}`
     ].join('\n\n');
 
     const last4 = [];
@@ -1589,14 +1640,31 @@
 
   function parseStructuredResponse(raw) {
     const text = stripReasoning(raw);
-    const narMatch = text.match(/===NARRATIVE===([\s\S]*?)(?:===SUMMARY===|===LEDGER_PATCH===|$)/i);
+    const narMatch = text.match(/===NARRATIVE===([\s\S]*?)(?:===SCENE===|===SUMMARY===|===LEDGER_PATCH===|$)/i);
+    const scnMatch = text.match(/===SCENE===([\s\S]*?)(?:===SUMMARY===|===LEDGER_PATCH===|$)/i);
     const sumMatch = text.match(/===SUMMARY===([\s\S]*?)(?:===LEDGER_PATCH===|$)/i);
     const ledMatch = text.match(/===LEDGER_PATCH===([\s\S]*?)$/i);
 
-    const narrative = (narMatch ? narMatch[1] : text.split(/===SUMMARY===|===LEDGER_PATCH===/i)[0]).trim();
-    const { scene, summary } = extractSceneAndSummary(sumMatch ? sumMatch[1] : null);
+    const narrative = (narMatch ? narMatch[1] : text.split(/===SCENE===|===SUMMARY===|===LEDGER_PATCH===/i)[0]).trim();
+    const { scene: sumScene, summary } = extractSceneAndSummary(sumMatch ? sumMatch[1] : null);
+    const scene = scnMatch && scnMatch[1].trim()
+      ? scnMatch[1].trim().replace(/\s*\r?\n\s*/g, ' | ')
+      : sumScene;
     const ledgerPatch = ledMatch ? extractJsonObject(ledMatch[1]) : null;
     return { narrative, scene, summary, ledgerPatch };
+  }
+
+  function mergeSceneWithLock(prevScene, nextScene, isLocked) {
+    if (!nextScene) return prevScene || '';
+    if (!isLocked || !prevScene) return nextScene;
+    // Preserve pinned Location while allowing Present/State updates
+    const prevLoc = prevScene.split('|')[0].trim();
+    const nextParts = nextScene.split('|').map((s) => s.trim()).filter(Boolean);
+    if (nextParts.length > 1) {
+      nextParts[0] = prevLoc;
+      return nextParts.join(' | ');
+    }
+    return prevScene;
   }
 
   function applyLedgerPatch(c, patch) {
@@ -1754,9 +1822,10 @@
     sendBtn.classList.replace('btn-accent', 'btn-danger');
 
     try {
-      const needsAutoSeed = !isOoc && (meta.settings.rollMode || 'auto') === 'auto' && !/\[Roll:/i.test(text);
+      const hasManualRoll = /\[Roll:/i.test(text);
+      const needsAutoSeed = !isOoc && (meta.settings.rollMode || 'auto') === 'auto' && !hasManualRoll && actionLikelyNeedsRoll(text);
       const userPayload = needsAutoSeed ? `${text}\n${generateAutoRollSeed(c)}` : text;
-      const msgs = buildTurnMessages({ ...c, chatLog: historySnapshot }, userPayload, isOoc, includeSummaryTag);
+      const msgs = buildTurnMessages({ ...c, chatLog: historySnapshot }, userPayload, isOoc, includeSummaryTag, { hasSeed: needsAutoSeed, hasManualRoll });
       const promptEstTokens = estimateTokens(msgs.map((m) => m.content).join('\n'));
 
       const res = await fetchOpenRouter({
@@ -1769,7 +1838,7 @@
             ? '*Thinking...*'
             : isOoc
               ? stripped
-              : stripped.replace(/^[\s\S]*?===NARRATIVE===\s*/i, '').split(/===SUMMARY===|===LEDGER_PATCH===/i)[0];
+              : stripped.replace(/^[\s\S]*?===NARRATIVE===\s*/i, '').split(/===SCENE===|===SUMMARY===|===LEDGER_PATCH===/i)[0];
           c.chatLog[placeholderIdx].text = liveNar.trim() || '*Thinking...*';
           if (streamBodyEl && !rafId) {
             rafId = requestAnimationFrame(() => {
@@ -1797,7 +1866,7 @@
           fellBack: !!res.fellBack,
           summarySkipped: !includeSummaryTag && !parsed.summary
         };
-        if (parsed.scene !== null) c.scene = parsed.scene;
+        if (parsed.scene !== null) c.scene = mergeSceneWithLock(c.scene, parsed.scene, !!c.sceneLocked);
         if (parsed.summary) c.summary = parsed.summary;
         if (applyLedgerPatch(c, parsed.ledgerPatch)) {
           c.chatLog[placeholderIdx].ledgerUpdated = true;
@@ -2225,6 +2294,11 @@ NPCS:
     const hasScene = !!(c?.scene?.trim());
     $('sceneBanner').classList.toggle('visible', hasScene);
     if (hasScene) $('sceneBannerText').textContent = c.scene.trim();
+    const lockBtn = $('btnSceneLock');
+    if (lockBtn) {
+      lockBtn.textContent = c?.sceneLocked ? '🔒 Pinned' : '🔓 Pin';
+      lockBtn.classList.toggle('pill-accent', !!c?.sceneLocked);
+    }
 
     const activeModel = resolveModelForRequest();
     const pill = $('modelPill');
@@ -2367,7 +2441,7 @@ NPCS:
 
   function renderInfoAndSummary() {
     const c = getActive();
-    $('quickSummaryCadence').value = String(meta.settings.summaryCadence || 2);
+    $('quickSummaryCadence').value = String(meta.settings.summaryCadence || 1);
     $('sceneEditor').value = c?.scene || '';
     $('summaryEditor').value = c?.summary || '';
     $('personalNotes').value = c?.personalNotes || '';
@@ -2385,11 +2459,80 @@ NPCS:
     document.querySelectorAll('#verbosityGroup button').forEach((b) => b.classList.toggle('btn-accent', b.dataset.verb === meta.settings.verbosity));
   }
 
+  function parseSceneParts(sceneStr) {
+    const raw = (sceneStr || '').trim();
+    if (!raw) return { location: '', present: '', state: '' };
+    const locM = raw.match(/Location\s*:\s*([^|]+)/i);
+    const preM = raw.match(/Present\s*:\s*([^|]+)/i);
+    const stM = raw.match(/State\s*:\s*([^|]+)/i);
+    if (locM || preM || stM) {
+      return {
+        location: locM ? locM[1].trim() : '',
+        present: preM ? preM[1].trim() : '',
+        state: stM ? stM[1].trim() : ''
+      };
+    }
+    const parts = raw.split(/\s*[|·]\s*/).filter(Boolean);
+    return { location: parts[0] || raw, present: '', state: parts.slice(1).join(' · ') };
+  }
+
+  function formatSceneParts({ location, present, state }) {
+    return [
+      location?.trim() && `Location: ${location.trim()}`,
+      present?.trim() && `Present: ${present.trim()}`,
+      state?.trim() && `State: ${state.trim()}`
+    ].filter(Boolean).join(' | ');
+  }
+
+  function renderSceneTab() {
+    const view = $('sceneTabView');
+    const c = getActive();
+    const lockBtn = $('btnSceneLockTab');
+    if (lockBtn) {
+      lockBtn.disabled = !c;
+      lockBtn.textContent = c?.sceneLocked ? '🔒 Location Pinned' : '🔓 Pin Location';
+      lockBtn.classList.toggle('pill-accent', !!c?.sceneLocked);
+    }
+    if (!c) {
+      view.innerHTML = '<p class="muted">Start or load a campaign to view the live Scene.</p>';
+      $('sceneQuickLoc').value = $('sceneQuickPres').value = $('sceneQuickState').value = '';
+      return;
+    }
+    const parts = parseSceneParts(c.scene);
+    $('sceneQuickLoc').value = parts.location;
+    $('sceneQuickPres').value = parts.present;
+    $('sceneQuickState').value = parts.state;
+
+    const presentItems = parts.present
+      ? parts.present.split(/,\s*/).map((s) => s.trim()).filter((s) => s && !/^none$/i.test(s))
+      : [];
+
+    view.innerHTML = `
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📍 Location</div>
+          ${c.sceneLocked ? '<span class="pill pill-accent">🔒 Pinned</span>' : ''}
+        </div>
+        <div style="font-weight:600; font-size:0.94rem;">${esc(parts.location || 'Not established yet (starts on Round 1)')}</div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">👥 Present NPCs & Entities (${presentItems.length})</div></div>
+        <div class="tag-list">
+          ${presentItems.length ? presentItems.map((p) => `<span class="tag">${esc(p)}</span>`).join('') : '<span class="muted">Alone / none listed</span>'}
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">⚡ Immediate State & Time</div></div>
+        <div style="font-size:0.86rem;">${esc(parts.state || 'No active state notes yet.')}</div>
+      </div>`;
+  }
+
   function renderAll() {
     applyAppearance();
     renderHeader();
     renderChat();
     renderLedger();
+    renderSceneTab();
     renderClocks();
     renderSaves();
     renderInfoAndSummary();
@@ -2420,7 +2563,7 @@ NPCS:
   function openSettingsModal() {
     $('setApiKey').value = meta.settings.apiKey || '';
     $('setFreeOnly').checked = !!meta.settings.freeOnlyMode;
-    $('setSummaryCadence').value = String(meta.settings.summaryCadence || 2);
+    $('setSummaryCadence').value = String(meta.settings.summaryCadence || 1);
     $('setRollMode').value = meta.settings.rollMode || 'auto';
     $('setTheme').value = meta.settings.theme || 'slate';
     $('setFontSize').value = meta.settings.fontSize || 'md';
@@ -3031,7 +3174,7 @@ NPCS:
     meta.settings.freeOnlyMode = $('setFreeOnly').checked;
     meta.settings.primaryModel = $('setPrimaryModel').value;
     meta.settings.fallbackFreeModel = $('setFallbackModel').value;
-    meta.settings.summaryCadence = parseInt($('setSummaryCadence').value, 10) || 2;
+    meta.settings.summaryCadence = parseInt($('setSummaryCadence').value, 10) || 1;
     meta.settings.rollMode = $('setRollMode').value || 'auto';
     meta.settings.theme = $('setTheme').value;
     meta.settings.fontSize = $('setFontSize').value;
@@ -3039,16 +3182,55 @@ NPCS:
     toast('Settings saved.', 'ok');
   };
 
+  const toggleSceneLock = () => {
+    const c = getActive();
+    if (!c) return;
+    c.sceneLocked = !c.sceneLocked;
+    saveActiveNow(false);
+    renderHeader();
+    renderSceneTab();
+    recomputePromptOverhead();
+    toast(c.sceneLocked ? '🔒 Location pinned — AI cannot drift rooms.' : '🔓 Location unlocked.', 'ok');
+  };
+  $('btnSceneLock').onclick = toggleSceneLock;
+  $('btnSceneLockTab').onclick = toggleSceneLock;
+
+  $('sceneBannerText').style.cursor = 'pointer';
+  $('sceneBannerText').onclick = () => {
+    document.querySelectorAll('.tab-btn[data-tab]').forEach((b) => b.classList.toggle('active', b.dataset.tab === 'scene'));
+    document.querySelectorAll('.tab-pane').forEach((p) => p.classList.toggle('active', p.id === 'tab-scene'));
+    if (window.innerWidth < 960) {
+      $('inspector').classList.add('open');
+      $('backdrop').classList.add('open');
+    }
+  };
+
+  $('btnSaveSceneTab').onclick = () => {
+    const c = getActive();
+    if (!c) return;
+    c.scene = formatSceneParts({
+      location: $('sceneQuickLoc').value,
+      present: $('sceneQuickPres').value,
+      state: $('sceneQuickState').value
+    });
+    saveActiveNow(false);
+    renderHeader();
+    renderSceneTab();
+    renderInfoAndSummary();
+    recomputePromptOverhead();
+    toast('Scene updated (0 tokens).', 'ok');
+  };
+
   $('btnRollModeQuick').onclick = () => {
     meta.settings.rollMode = (meta.settings.rollMode || 'auto') === 'auto' ? 'prompt' : 'auto';
     saveMeta();
     applyAppearance();
     recomputePromptOverhead();
-    toast(meta.settings.rollMode === 'auto' ? '⚡ Auto-Roll (1 turn, crypto RNG)' : '🎲 Prompt Me to Roll (classic 2-turn)', 'ok');
+    toast(meta.settings.rollMode === 'auto' ? '⚡ Auto-Roll (1 turn, risky actions only)' : '🎲 Prompt Me to Roll (classic 2-turn)', 'ok');
   };
 
   $('quickSummaryCadence').onchange = () => {
-    meta.settings.summaryCadence = parseInt($('quickSummaryCadence').value, 10) || 2;
+    meta.settings.summaryCadence = parseInt($('quickSummaryCadence').value, 10) || 1;
     saveMeta();
     recomputePromptOverhead();
     toast(meta.settings.summaryCadence === 2 ? 'Summary cadence: Every 2 Rounds (Token Saver)' : 'Summary cadence: Every Round', 'ok');
@@ -3133,7 +3315,7 @@ NPCS:
     if (!c) return;
     c.scene = $('sceneEditor').value.trim();
     c.summary = $('summaryEditor').value.trim();
-    saveActiveNow(false); renderHeader(); recomputePromptOverhead();
+    saveActiveNow(false); renderHeader(); renderSceneTab(); recomputePromptOverhead();
     toast('Scene & Summary updated (0 tokens).', 'ok');
   };
 

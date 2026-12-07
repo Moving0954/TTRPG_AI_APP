@@ -1,0 +1,5 @@
+# Ignore local reference PDFs and campaign text notes
+*.pdf
+*.txt
+.DS_Store
+Thumbs.db
