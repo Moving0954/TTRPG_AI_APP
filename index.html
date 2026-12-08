@@ -364,7 +364,7 @@
       <div class="brand-icon" id="brandAvatar">20</div>
       <div class="brand-text">
         <div class="brand-title" id="headerTitle">Solo Chronicle</div>
-        <div class="brand-sub"><span id="headerRound">No Campaign</span> <span id="headerTone"></span></div>
+        <div class="brand-sub"><span id="headerVersion" class="mono">v1.4.0</span> · <span id="headerRound">No Campaign</span> <span id="headerTone"></span></div>
       </div>
     </div>
     <div class="topbar-actions">
@@ -443,6 +443,7 @@
         <button class="tab-btn" data-tab="notes">Notes</button>
         <button class="tab-btn" data-tab="saves">Saves</button>
         <button class="tab-btn" data-tab="info">Plot & Rules</button>
+        <button class="tab-btn" data-tab="meta">Game Info</button>
         <button class="tab-btn mobile-only" data-action="close-modals" style="margin-left:auto;">✕</button>
       </div>
 
@@ -643,6 +644,34 @@
               <span class="pill pill-free">Split KV + IndexedDB</span>
             </div>
             <div class="muted" id="tokenStatsBox">No requests yet.</div>
+          </div>
+        </section>
+
+        <section class="tab-pane" id="tab-meta">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🏷️ App Build & Version</div>
+              <span class="pill pill-accent" id="metaVersionBadge">v1.4.0</span>
+            </div>
+            <div id="metaAppBox" style="font-size:0.84rem; line-height:1.65;"></div>
+            <div class="row mt-8">
+              <button class="btn-sm btn-primary" id="btnForceReload" title="Clear cached app shell and reload latest GitHub Pages build">🔄 Force Refresh App</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🎮 Campaign Metadata</div>
+              <span class="pill pill-free">Local · 0 Tokens</span>
+            </div>
+            <div id="metaCampaignBox" style="font-size:0.84rem; line-height:1.65;"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🤖 AI & Engine Configuration</div>
+            </div>
+            <div id="metaAiBox" style="font-size:0.84rem; line-height:1.65;"></div>
           </div>
         </section>
       </div>
@@ -1012,6 +1041,9 @@
   'use strict';
 
   // --- CONSTANTS & KEYS ---
+  const APP_VERSION = 'v1.4.0';
+  const APP_BUILD_DATE = '2026-12-07';
+  const APP_REPO = 'Moving0954/TTRPG_AI_APP';
   const LEGACY_V2_KEY = 'solo_chronicle_ttrpg_v2';
   const META_KEY = 'solo_chronicle_meta_v3';
   const CAMP_PREFIX = 'solo_chronicle_camp_';
@@ -2527,6 +2559,58 @@ NPCS:
       </div>`;
   }
 
+  function calcLocalStorageKb() {
+    let bytes = 0;
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('solo_chronicle_')) bytes += (k.length + (localStorage.getItem(k) || '').length) * 2;
+      }
+    } catch {}
+    return (bytes / 1024).toFixed(1);
+  }
+
+  function renderGameInfo() {
+    const c = getActive();
+    $('headerVersion').textContent = APP_VERSION;
+    $('metaVersionBadge').textContent = APP_VERSION;
+
+    const swActive = ('serviceWorker' in navigator) && !!navigator.serviceWorker.controller;
+    const swText = !('serviceWorker' in navigator) ? 'Unsupported' : (location.protocol.startsWith('http') ? (swActive ? 'Active (Offline Ready)' : 'Registered (Refresh to activate)') : 'Inactive (Local file://)');
+
+    $('metaAppBox').innerHTML = `
+      <div><strong>App:</strong> Solo Chronicle AI TTRPG</div>
+      <div><strong>Version:</strong> <span class="mono">${esc(APP_VERSION)}</span> · <strong>Build:</strong> ${esc(APP_BUILD_DATE)}</div>
+      <div><strong>Repository:</strong> <span class="mono">${esc(APP_REPO)}</span></div>
+      <div><strong>Offline Cache (SW):</strong> ${esc(swText)}</div>
+      <div><strong>Storage Engine:</strong> Split localStorage (${calcLocalStorageKb()} KB) + IndexedDB</div>`;
+
+    const campCount = meta.campaignIds.filter((id) => readCampHeader(id)).length;
+    const charCount = loadCharRoster().length;
+    $('metaCampaignBox').innerHTML = c ? `
+      <div><strong>Campaign:</strong> ${esc(c.title)} <span class="muted">(${esc(c.id)})</span></div>
+      <div><strong>GM Tone:</strong> ${esc(c.tone || 'Heroic Fantasy')}</div>
+      <div><strong>Progress:</strong> Round ${c.round} · ${c.chatLog?.length || 0} chat messages archived</div>
+      <div><strong>Scene Location Lock:</strong> ${c.sceneLocked ? '🔒 Pinned' : '🔓 Unlocked'}</div>
+      <div><strong>Rolling Saves:</strong> ${c.rollingSaves?.length || 0}/3 · <strong>Pinned Save:</strong> ${c.manualSave ? `Round ${c.manualSave.round}` : 'None'}</div>
+      <div><strong>Last Saved:</strong> ${esc(c.updatedAt ? new Date(c.updatedAt).toLocaleString() : 'Just now')}</div>
+      <div><strong>Library Totals:</strong> ${campCount} saved campaign(s) · ${charCount} saved character(s)</div>`
+      : `<div class="muted">No active campaign loaded. Library has ${campCount} campaign(s) and ${charCount} saved character(s).</div>`;
+
+    const activeModel = resolveModelForRequest();
+    const s = meta.settings;
+    const cadLabel = Number(s.summaryCadence || 1) === 2 ? 'Every 2 Rounds (Token Saver)' : 'Every Round (Standard)';
+    const rollLabel = (s.rollMode || 'auto') === 'prompt' ? 'Prompt Me (2-Turn Classic)' : 'Auto-Roll Crypto Seed (Risky Actions Only)';
+    $('metaAiBox').innerHTML = `
+      <div><strong>Active Model:</strong> <span class="mono">${esc(activeModel)}</span> ${isModelFree(activeModel) ? '<span class="pill pill-free">FREE</span>' : '<span class="pill pill-accent">PAID</span>'}</div>
+      <div><strong>Free-Tier Only Guard:</strong> ${s.freeOnlyMode ? '🛡️ ON (Paid blocked)' : 'OFF (Paid allowed)'}</div>
+      <div><strong>Fallback Free Model:</strong> <span class="mono">${esc(getFallbackModel())}</span></div>
+      <div><strong>Roll Mode:</strong> ${esc(rollLabel)}</div>
+      <div><strong>Summary Cadence:</strong> ${esc(cadLabel)}</div>
+      <div><strong>Response Length:</strong> ${esc(s.verbosity || 'balanced')}</div>
+      <div><strong>Token Usage:</strong> Last Prompt ${c?.stats?.lastPromptTokens || 0} · Last Reply ${c?.stats?.lastCompletionTokens || 0} · Total ${c?.stats?.totalTokens || 0}</div>`;
+  }
+
   function renderAll() {
     applyAppearance();
     renderHeader();
@@ -2536,6 +2620,7 @@ NPCS:
     renderClocks();
     renderSaves();
     renderInfoAndSummary();
+    renderGameInfo();
     recomputePromptOverhead();
   }
 
@@ -3396,6 +3481,21 @@ NPCS:
     reader.readAsText(file);
   };
   $('btnConfirmImport').onclick = () => handleImportData($('importText').value.trim());
+
+  $('btnForceReload').onclick = async () => {
+    toast('Refreshing app shell from server...', 'info');
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.update()));
+      }
+    } catch {}
+    location.reload();
+  };
 
   // --- CHARACTER CREATOR & ROSTER EVENTS ---
   $('btnLibTabCamps').onclick = () => switchLibraryTab('camps');

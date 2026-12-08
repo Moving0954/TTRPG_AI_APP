@@ -1,5 +1,6 @@
 # Ignore local reference PDFs and campaign text notes
 *.pdf
 *.txt
+GEMINI.md
 .DS_Store
 Thumbs.db
